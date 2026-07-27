@@ -1,13 +1,19 @@
 import React from 'react';
 import { useLoaderData } from 'react-router';
-import type { LoaderFunctionArgs } from 'react-router';
+import type { LoaderFunctionArgs, MetaArgs } from 'react-router';
 
 import { MainGame } from '../components/main-game';
 import type { PracticeMode, PracticeSession } from '../components/main-game';
 import { getPracticeMode, getPracticeSession } from '../../src/content/practiceContent';
+import { buildMeta } from '../seo';
 
-export function meta() {
-  return [{ title: 'Practice · Chaptyp' }];
+export function meta({ loaderData, params }: MetaArgs<typeof loader>) {
+  const mode = loaderData?.mode;
+  return buildMeta({
+    title: mode ? `${mode.name} · Chaptyp` : 'Practice · Chaptyp',
+    description: mode?.description,
+    path: `/practice/${params.mode ?? ''}`,
+  });
 }
 
 export function loader({ params }: LoaderFunctionArgs) {

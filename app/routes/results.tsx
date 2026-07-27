@@ -1,8 +1,14 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
+import { buildMeta } from '../seo';
+
 export function meta() {
-  return [{ title: 'Results · Chaptyp' }];
+  return buildMeta({
+    title: 'Results · Chaptyp',
+    path: '/results',
+    noIndex: true,
+  });
 }
 
 function isInteractiveTarget(target: EventTarget | null) {

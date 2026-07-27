@@ -2,12 +2,14 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { getPracticeModes } from '../../src/content/practiceContent';
+import { buildMeta } from '../seo';
 
 export function meta() {
-  return [
-    { title: 'Chaptyp' },
-    { name: 'description', content: 'Swahili-first typing practice.' },
-  ];
+  return buildMeta({
+    title: 'Chaptyp — Swahili-first typing practice',
+    description: 'Build speed and vocabulary at once with typing drills built around Swahili words, sentences, and texts.',
+    path: '/',
+  });
 }
 
 type HistoryEntry = {

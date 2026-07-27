@@ -13,11 +13,33 @@ import {
 import appStylesHref from './app.css?url';
 import { CommandPalette } from './components/command-palette';
 import { applyThemeToggle, ThemeToggle } from './components/theme-toggle';
+import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL } from './seo';
+
+const JSON_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: SITE_NAME,
+  url: SITE_URL,
+  description: DEFAULT_DESCRIPTION,
+  applicationCategory: 'EducationalApplication',
+  operatingSystem: 'Web',
+  inLanguage: ['sw', 'en'],
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+};
 
 export function links() {
   return [
-    { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-    { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
+    {
+      rel: 'preload',
+      href: '/fonts/jost-latin.woff2',
+      as: 'font',
+      type: 'font/woff2',
+      crossOrigin: 'anonymous',
+    },
     { rel: 'stylesheet', href: appStylesHref },
   ];
 }
@@ -33,6 +55,10 @@ export function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
           dangerouslySetInnerHTML={{
             __html: `try{var t=localStorage.getItem('theme')||(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);}catch(e){}`,
           }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, '\\u003c') }}
         />
         <Meta />
         <Links />

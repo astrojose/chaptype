@@ -1,7 +1,13 @@
 import { Link } from 'react-router';
 
+import { buildMeta } from '../seo';
+
 export function meta() {
-  return [{ title: 'Settings · Chaptyp' }];
+  return buildMeta({
+    title: 'Settings · Chaptyp',
+    path: '/settings',
+    noIndex: true,
+  });
 }
 
 export default function SettingsRoute() {
