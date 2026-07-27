@@ -1,16 +1,26 @@
-export const SITE_URL = 'https://chaptype-eta.vercel.app';
+const configuredSiteUrl = import.meta.env.VITE_SITE_URL;
+
+export const SITE_URL = (configuredSiteUrl || 'https://chaptype-eta.vercel.app').replace(/\/$/, '');
 export const SITE_NAME = 'Chaptyp';
 export const DEFAULT_TITLE = 'Chaptyp';
 export const DEFAULT_DESCRIPTION = 'Swahili-first typing practice. Build speed and vocabulary at once.';
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.svg`;
 
 type MetaOptions = {
   title: string;
   description?: string;
   path: string;
+  image?: string;
   noIndex?: boolean;
 };
 
-export function buildMeta({ title, description = DEFAULT_DESCRIPTION, path, noIndex }: MetaOptions) {
+export function buildMeta({
+  title,
+  description = DEFAULT_DESCRIPTION,
+  path,
+  image = DEFAULT_OG_IMAGE,
+  noIndex,
+}: MetaOptions) {
   const url = `${SITE_URL}${path}`;
 
   const tags: Array<Record<string, string>> = [
@@ -22,9 +32,11 @@ export function buildMeta({ title, description = DEFAULT_DESCRIPTION, path, noIn
     { property: 'og:title', content: title },
     { property: 'og:description', content: description },
     { property: 'og:url', content: url },
+    { property: 'og:image', content: image },
     { name: 'twitter:card', content: 'summary' },
     { name: 'twitter:title', content: title },
     { name: 'twitter:description', content: description },
+    { name: 'twitter:image', content: image },
   ];
 
   if (noIndex) {

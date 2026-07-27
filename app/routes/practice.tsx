@@ -5,7 +5,7 @@ import type { LoaderFunctionArgs, MetaArgs } from 'react-router';
 import { MainGame } from '../components/main-game';
 import type { PracticeMode, PracticeSession } from '../components/main-game';
 import { getPracticeMode, getPracticeSession } from '../../src/content/practiceContent';
-import { buildMeta } from '../seo';
+import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL, buildMeta } from '../seo';
 
 export function meta({ loaderData, params }: MetaArgs<typeof loader>) {
   const mode = loaderData?.mode;
@@ -46,12 +46,37 @@ export default function PracticeRoute() {
     }
   }
 
+  const learningResourceSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'LearningResource',
+    name: mode.name,
+    description: mode.description,
+    url: `${SITE_URL}/practice/${mode.id}`,
+    image: DEFAULT_OG_IMAGE,
+    inLanguage: mode.metadata.language.toLowerCase(),
+    learningResourceType: 'Typing practice',
+    educationalLevel: mode.metadata.difficulty,
+    isPartOf: {
+      '@type': 'WebApplication',
+      name: SITE_NAME,
+      url: SITE_URL,
+    },
+  };
+
   return (
-    <MainGame
-      key={session.id}
-      mode={mode}
-      session={session}
-      onRestart={handleRestart}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(learningResourceSchema).replace(/</g, '\\u003c'),
+        }}
+      />
+      <MainGame
+        key={session.id}
+        mode={mode}
+        session={session}
+        onRestart={handleRestart}
+      />
+    </>
   );
 }

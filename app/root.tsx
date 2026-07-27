@@ -13,7 +13,7 @@ import {
 import appStylesHref from './app.css?url';
 import { CommandPalette } from './components/command-palette';
 import { applyThemeToggle, ThemeToggle } from './components/theme-toggle';
-import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL } from './seo';
+import { DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from './seo';
 
 const JSON_LD = {
   '@context': 'https://schema.org',
@@ -21,6 +21,7 @@ const JSON_LD = {
   name: SITE_NAME,
   url: SITE_URL,
   description: DEFAULT_DESCRIPTION,
+  image: DEFAULT_OG_IMAGE,
   applicationCategory: 'EducationalApplication',
   operatingSystem: 'Web',
   inLanguage: ['sw', 'en'],
