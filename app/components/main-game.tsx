@@ -9,6 +9,14 @@ export type PracticeMode = {
   id: string;
   name: string;
   description: string;
+  metadata: {
+    category: string;
+    difficulty: string;
+    language: string;
+    sourceAttribution: string;
+    authorOrigin: string;
+    tags: string[];
+  };
 };
 
 export type PracticeSession = {
@@ -188,6 +196,11 @@ export function MainGame(
         <div className="practice-header-top">
           <div className="practice-header-info">
             <p className="practice-eyebrow">{mode.name}</p>
+            <div className="practice-mode-details" aria-label="Practice details">
+              <span>{mode.metadata.difficulty}</span>
+              <span aria-hidden="true">·</span>
+              <span>{mode.metadata.language}</span>
+            </div>
           </div>
           <div className="typing-stats">
             <div className="stat-item">
@@ -196,7 +209,11 @@ export function MainGame(
             </div>
             <div className="stat-item">
               <span className="stat-label">Word</span>
-              <span key={currentWordIndex} className="stat-value stat-value--live">
+              <span
+                key={currentWordIndex}
+                className="stat-value stat-value--live"
+                aria-live="polite"
+              >
                 {Math.min(currentWordIndex + 1, words.length)}/{words.length}
               </span>
             </div>
@@ -230,9 +247,16 @@ export function MainGame(
             spellCheck="false"
             value={typedValue}
             placeholder="Start typing…"
+            inputMode="text"
+            autoCapitalize="none"
+            enterKeyHint="done"
+            aria-describedby="typing-help"
             onChange={handleChange}
             onPaste={(event) => event.preventDefault()}
           />
+          <p id="typing-help" className="typing-help">
+            Press <kbd>Esc</kbd> to restart · words are checked when you press space
+          </p>
           <div className="typing-actions">
             <button type="button" className="secondary-action" onClick={onRestart}>
               Restart
