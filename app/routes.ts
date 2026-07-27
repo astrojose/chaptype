@@ -7,5 +7,7 @@ export default [
   route('results', 'routes/results.tsx'),
   route('settings', 'routes/settings.tsx'),
   route('about', 'routes/about.tsx'),
+  route('sitemap.xml', 'routes/sitemap.xml.tsx'),
+  route('robots.txt', 'routes/robots.txt.tsx'),
   route('*', 'routes/not-found.tsx'),
 ] satisfies RouteConfig;

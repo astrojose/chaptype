@@ -1,0 +1,47 @@
+const configuredSiteUrl = import.meta.env.VITE_SITE_URL;
+
+export const SITE_URL = (configuredSiteUrl || 'https://chaptype-eta.vercel.app').replace(/\/$/, '');
+export const SITE_NAME = 'Chaptyp';
+export const DEFAULT_TITLE = 'Chaptyp';
+export const DEFAULT_DESCRIPTION = 'Swahili-first typing practice. Build speed and vocabulary at once.';
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.svg`;
+
+type MetaOptions = {
+  title: string;
+  description?: string;
+  path: string;
+  image?: string;
+  noIndex?: boolean;
+};
+
+export function buildMeta({
+  title,
+  description = DEFAULT_DESCRIPTION,
+  path,
+  image = DEFAULT_OG_IMAGE,
+  noIndex,
+}: MetaOptions) {
+  const url = `${SITE_URL}${path}`;
+
+  const tags: Array<Record<string, string>> = [
+    { title },
+    { name: 'description', content: description },
+    { tagName: 'link', rel: 'canonical', href: url },
+    { property: 'og:type', content: 'website' },
+    { property: 'og:site_name', content: SITE_NAME },
+    { property: 'og:title', content: title },
+    { property: 'og:description', content: description },
+    { property: 'og:url', content: url },
+    { property: 'og:image', content: image },
+    { name: 'twitter:card', content: 'summary' },
+    { name: 'twitter:title', content: title },
+    { name: 'twitter:description', content: description },
+    { name: 'twitter:image', content: image },
+  ];
+
+  if (noIndex) {
+    tags.push({ name: 'robots', content: 'noindex, nofollow' });
+  }
+
+  return tags;
+}

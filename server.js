@@ -26,6 +26,9 @@ const mimeTypes = new Map([
   ['.jpeg', 'image/jpeg'],
   ['.webp', 'image/webp'],
   ['.txt', 'text/plain; charset=utf-8'],
+  ['.xml', 'application/xml; charset=utf-8'],
+  ['.woff2', 'font/woff2'],
+  ['.woff', 'font/woff'],
 ]);
 
 async function serveStaticFile(request, response) {
@@ -55,12 +58,8 @@ async function serveStaticFile(request, response) {
 }
 
 const server = http.createServer(async (request, response) => {
-  const url = new URL(request.url || '/', `http://${request.headers.host || 'localhost'}`);
-
-  if (url.pathname === '/favicon.ico' || url.pathname.startsWith('/assets/')) {
-    if (await serveStaticFile(request, response)) {
-      return;
-    }
+  if (await serveStaticFile(request, response)) {
+    return;
   }
 
   listener(request, response);

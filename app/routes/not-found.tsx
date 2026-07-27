@@ -1,7 +1,13 @@
 import { Link } from 'react-router';
 
+import { buildMeta } from '../seo';
+
 export function meta() {
-  return [{ title: 'Page not found · Chaptyp' }];
+  return buildMeta({
+    title: 'Page not found · Chaptyp',
+    path: '/404',
+    noIndex: true,
+  });
 }
 
 export default function NotFoundRoute() {

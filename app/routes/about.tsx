@@ -1,7 +1,13 @@
 import { Link } from 'react-router';
 
+import { buildMeta } from '../seo';
+
 export function meta() {
-  return [{ title: 'About · Chaptyp' }];
+  return buildMeta({
+    title: 'About · Chaptyp',
+    description: 'Chaptyp is a typing trainer built around Swahili — not a language course bolted onto typing drills.',
+    path: '/about',
+  });
 }
 
 export default function AboutRoute() {

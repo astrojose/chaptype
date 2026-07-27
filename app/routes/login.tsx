@@ -1,10 +1,14 @@
 import { Link } from 'react-router';
 
+import { buildMeta } from '../seo';
+
 export function meta() {
-  return [
-    { title: 'Sign in · Chaptyp' },
-    { name: 'description', content: 'Sign in to your Chaptyp portal.' },
-  ];
+  return buildMeta({
+    title: 'Sign in · Chaptyp',
+    description: 'Sign in to your Chaptyp portal.',
+    path: '/login',
+    noIndex: true,
+  });
 }
 
 export default function LoginRoute() {
