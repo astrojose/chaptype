@@ -16,9 +16,11 @@ test('sentences in quotes are separated by a space', () => {
   assert.deepEqual(joined, []);
 });
 
-test('each word entry is one word with a separate English meaning', () => {
+test('each word entry is one word, and any English meaning is separate from it', () => {
   const broken = words.filter(({ text, meta }) => (
-    /\s/.test(text) || /\s/.test(meta.translation) || text.toLowerCase() === meta.translation.toLowerCase()
+    /\s/.test(text)
+    || (meta.translation !== null
+      && (/\s/.test(meta.translation) || text.toLowerCase() === meta.translation.toLowerCase()))
   ));
   assert.deepEqual(broken, []);
 });

@@ -67,16 +67,13 @@ export default function ResultsRoute() {
     typedWords?: string[];
   };
 
-  // Build missed-word pairs only when translations are available (swahili-words mode)
-  const missedWords: { sw: string; en: string }[] = [];
+  // Quotes have no translations. Single words may have none either, but are still worth reviewing.
+  const missedWords: { sw: string; en: string | null }[] = [];
   if (typedWords && session.translations) {
     const words = session.text.trim().split(/\s+/);
     const translations = session.translations;
     words.forEach((word, i) => {
-      const translation = translations[i];
-      if (typedWords[i] !== word && translation) {
-        missedWords.push({ sw: word, en: translation });
-      }
+      if (typedWords[i] !== word) missedWords.push({ sw: word, en: translations[i] });
     });
   }
 
@@ -118,7 +115,7 @@ export default function ResultsRoute() {
             {missedWords.map(({ sw, en }, index) => (
               <li key={`${sw}-${index}`} className="missed-word-item">
                 <span className="missed-word-sw" lang="sw">{sw}</span>
-                <span className="missed-word-en">{en}</span>
+                {en && <span className="missed-word-en">{en}</span>}
               </li>
             ))}
           </ul>
