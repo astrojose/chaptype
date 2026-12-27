@@ -125,3 +125,24 @@ export function scoreRound(round: Round, now: number): RoundResult {
     mistakes: total - correct,
   };
 }
+
+/** Attempts and misses for each expected letter. */
+export type KeyTally = Record<string, [attempts: number, misses: number]>;
+
+/**
+ * Counts each letter by the key that was expected. After one wrong key the next ones are often
+ * wrong only because the player is out of step, so just the first of a run of misses counts.
+ */
+export function tallyKeys(attempts: KeyAttempt[]): KeyTally {
+  const tally: KeyTally = {};
+  attempts.forEach(({ expected, typed }, index) => {
+    const key = expected.toLowerCase();
+    if (!/^[a-z]$/.test(key) || typed === ' ') return;
+    const isMiss = expected !== typed;
+    const previous = attempts[index - 1];
+    if (isMiss && previous && previous.expected !== previous.typed) return;
+    const [count, misses] = tally[key] ?? [0, 0];
+    tally[key] = [count + 1, misses + (isMiss ? 1 : 0)];
+  });
+  return tally;
+}

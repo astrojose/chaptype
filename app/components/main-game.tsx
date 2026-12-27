@@ -2,8 +2,9 @@ import React from 'react';
 import { Link, useBlocker, useNavigate } from 'react-router';
 
 import { getPracticeModes } from '../../src/content/practiceContent';
-import { addToHistory, roundKey } from '../session-history';
-import { applyInput, createRound, expireRound, getDeadline, scoreRound } from '../typing';
+import { recordRound, roundKey } from '../session-history';
+import type { Comparison } from '../session-history';
+import { applyInput, createRound, expireRound, getDeadline, scoreRound, tallyKeys } from '../typing';
 import type { Round } from '../typing';
 import { ContentReference } from './content-reference';
 import { Passage } from './passage';
@@ -33,7 +34,13 @@ export type PracticeMode = {
 export type PracticeSession = {
   id: string;
   modeId: string;
+  /** Rebuilds the same text. */
+  seed: string;
+  /** Rebuilt from a seed, so the player has probably typed this text before. */
+  isRepeat?: boolean;
   round?: RoundOption;
+  /** Letters and words chosen from earlier mistakes. */
+  target?: { keys: string; words: string[] };
   text: string;
   entryIds: string[];
   translations?: (string | null)[];
@@ -58,6 +65,15 @@ function formatDuration(totalSeconds: number) {
 // Marks navigation the player has already chosen over the round
 const LEAVE_ROUND = { leaveRound: true };
 const CARET_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
+
+// Quote records are for one quote, so repeating it is the point. Word records are for fresh words.
+export function isUnranked({ isRepeat, round, target }: PracticeSession) {
+  return Boolean(target || (isRepeat && round));
+}
+
+export function getRoundLabel({ isRepeat, round }: PracticeSession) {
+  return round && `${round.label}${isRepeat ? ', same text' : ''}`;
+}
 
 export function MainGame(
   { session, mode, onRestart }: Readonly<{
@@ -132,15 +148,19 @@ export function MainGame(
 
   function finish(finished: Round) {
     const result = scoreRound(finished, performance.now());
+    const keys = tallyKeys(finished.attempts);
+    let comparison: Comparison | null = null;
     try {
-      addToHistory(localStorage, {
+      comparison = recordRound(localStorage, {
         modeId: mode.id,
         modeName: mode.name,
         wpm: result.wpm,
         accuracy: result.accuracy,
         completedAt: new Date().toISOString(),
         round: roundKey(session),
-        roundLabel: session.round?.label,
+        roundLabel: getRoundLabel(session),
+        unranked: isUnranked(session) || undefined,
+        keys,
       });
     } catch {
       // localStorage unavailable — ignore silently
@@ -148,7 +168,7 @@ export function MainGame(
 
     navigate('/results', {
       replace: true,
-      state: { mode, session, result, typedWords: finished.committed },
+      state: { mode, session, result, comparison, keys, typedWords: finished.committed },
     });
   }
 

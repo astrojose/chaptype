@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { applyInput, countCredited, createRound, expireRound, scoreRound } from '../app/typing.ts';
+import { applyInput, countCredited, createRound, expireRound, scoreRound, tallyKeys } from '../app/typing.ts';
 
 /** Types keys one at a time the way the text field reports them. '<' is Backspace. */
 function type(round, keys, { start = 0, step = 100 } = {}) {
@@ -125,4 +125,14 @@ test('a key pressed after the limit is not counted, even if the timer is late', 
   const late = applyInput(typing, 'kama', 30000);
   assert.equal(late.finishedAt, 30000);
   assert.equal(late.input, 'kam');
+});
+
+test('key counts use the expected letter and ignore spaces and extra letters', () => {
+  const round = type(createRound('Kama na'), 'Kana<<ma naa');
+  assert.deepEqual(tallyKeys(round.attempts), { k: [1, 0], a: [4, 0], m: [2, 1], n: [1, 0] });
+});
+
+test('one slip that shifts the next letters counts against one key', () => {
+  const round = type(createRound('kitabu leo'), 'ktabu ');
+  assert.deepEqual(tallyKeys(round.attempts), { k: [1, 0], i: [1, 1] });
 });

@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { getPracticeSession } from '../../src/content/practiceContent';
+import { createSession } from '../practice-session';
 import { MainGame } from './main-game';
 import type { PracticeMode, PracticeSession } from './main-game';
 
@@ -13,7 +13,12 @@ export function PracticeArena(
   const session = restartSession ?? loadedSession;
 
   function handleRestart() {
-    const nextSession = getPracticeSession(mode.id, session.round?.id) as PracticeSession | null;
+    // Someone repeating a text on purpose keeps it; otherwise a restart brings new text.
+    const nextSession = createSession(mode.id, {
+      round: session.round?.id,
+      ...session.target,
+      seed: session.isRepeat ? session.seed : undefined,
+    });
     if (nextSession) {
       const nextVersion = restartVersion + 1;
       setRestartVersion(nextVersion);
