@@ -4,7 +4,7 @@ export const SITE_URL = (configuredSiteUrl || 'https://chaptype-eta.vercel.app')
 export const SITE_NAME = 'Chaptyp';
 export const DEFAULT_TITLE = 'Chaptyp';
 export const DEFAULT_DESCRIPTION = 'Swahili-first typing practice. Build speed and vocabulary at once.';
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.svg`;
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/brand/og-image.png`;
 
 type MetaOptions = {
   title: string;
@@ -33,7 +33,7 @@ export function buildMeta({
     { property: 'og:description', content: description },
     { property: 'og:url', content: url },
     { property: 'og:image', content: image },
-    { name: 'twitter:card', content: 'summary' },
+    { name: 'twitter:card', content: 'summary_large_image' },
     { name: 'twitter:title', content: title },
     { name: 'twitter:description', content: description },
     { name: 'twitter:image', content: image },

@@ -12,10 +12,12 @@ export function meta() {
 
 export default function AboutRoute() {
   return (
-    <section className="page about-page">
-      <header className="about-header">
-        <p className="eyebrow">About</p>
-        <h1>Built for Swahili-first typing practice.</h1>
+    <section className="page">
+      <header className="page-header">
+        <div>
+          <p className="eyebrow">About</p>
+          <h1>Built for Swahili-first typing practice.</h1>
+        </div>
       </header>
 
       <div className="about-body">

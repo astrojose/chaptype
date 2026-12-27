@@ -1,9 +1,12 @@
 import React from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 
-import { Quote } from './quote';
-
-type WordResult = 'correct' | 'incorrect' | null;
+import { getPracticeModes } from '../../src/content/practiceContent';
+import { addToHistory, roundKey } from '../session-history';
+import { applyInput, createRound, scoreRound } from '../typing';
+import type { Round } from '../typing';
+import { ContentReference } from './content-reference';
+import { Passage } from './passage';
 
 export type PracticeMode = {
   id: string;
@@ -36,16 +39,6 @@ export type PracticeSession = {
   };
 };
 
-type PracticeResult = {
-  elapsedSeconds: number;
-  wpm: number;
-  accuracy: number;
-  errors: number;
-  correctWords: number;
-  totalWords: number;
-  completedAt: string;
-};
-
 function formatDuration(totalSeconds: number) {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
@@ -53,30 +46,7 @@ function formatDuration(totalSeconds: number) {
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
-function buildResult(
-  { words, wordResults, startedAt, finishedAt }: Readonly<{
-    words: string[];
-    wordResults: WordResult[];
-    startedAt: number;
-    finishedAt: number;
-  }>,
-): PracticeResult {
-  const elapsedMilliseconds = Math.max(finishedAt - startedAt, 1000);
-  const elapsedMinutes = elapsedMilliseconds / 60000;
-  const correctWords = wordResults.filter((result) => result === 'correct').length;
-  const errors = wordResults.filter((result) => result === 'incorrect').length;
-  const totalCharacters = words.join(' ').length;
-
-  return {
-    elapsedSeconds: Math.max(1, Math.round(elapsedMilliseconds / 1000)),
-    wpm: Math.max(1, Math.round((totalCharacters / 5) / elapsedMinutes)),
-    accuracy: Math.round((correctWords / words.length) * 100),
-    errors,
-    correctWords,
-    totalWords: words.length,
-    completedAt: new Date(finishedAt).toISOString(),
-  };
-}
+const CARET_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
 
 export function MainGame(
   { session, mode, onRestart }: Readonly<{
@@ -87,22 +57,32 @@ export function MainGame(
 ) {
   const navigate = useNavigate();
   const inputRef = React.useRef<HTMLInputElement | null>(null);
-  const words = React.useMemo(() => session.text.trim().split(/\s+/), [session.text]);
-  const [typedValue, setTypedValue] = React.useState('');
-  const [currentWordIndex, setCurrentWordIndex] = React.useState(0);
-  const [wordResults, setWordResults] = React.useState<WordResult[]>(() => new Array(words.length).fill(null));
-  const [startedAt, setStartedAt] = React.useState<number | null>(null);
-  const [elapsedSeconds, setElapsedSeconds] = React.useState(0);
+  const [round, setRound] = React.useState(() => createRound(session.text));
+  const [now, setNow] = React.useState(0);
+  // Assume focus until the effect below checks, so the prompt does not flash on load.
+  const [isFocused, setIsFocused] = React.useState(true);
+  const { startedAt, words } = round;
 
   React.useEffect(() => {
-    inputRef.current?.focus();
-  }, [session.id]);
+    // Keep the page at the top on small screens instead of scrolling to the passage.
+    inputRef.current?.focus({ preventScroll: true });
+    setIsFocused(document.activeElement === inputRef.current);
+  }, []);
 
   React.useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
+      // defaultPrevented: Escape was already used to close the command palette
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      const onControl = event.target instanceof Element
+        && event.target.closest('a, button, input, summary, [role="dialog"]') !== null;
+      if (onControl && event.target !== inputRef.current) return;
+
       if (event.key === 'Escape') {
         event.preventDefault();
         onRestart();
+      } else if (!onControl && event.key.length === 1) {
+        // Focusing during keydown sends this same key to the field, so typing just resumes.
+        inputRef.current?.focus({ preventScroll: true });
       }
     }
     globalThis.addEventListener('keydown', handleKeyDown);
@@ -110,181 +90,143 @@ export function MainGame(
   }, [onRestart]);
 
   React.useEffect(() => {
-    if (!startedAt) {
-      return undefined;
-    }
-
-    const intervalId = globalThis.setInterval(() => {
-      setElapsedSeconds(Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
-    }, 1000);
-
+    if (startedAt === null) return undefined;
+    const intervalId = globalThis.setInterval(() => setNow(performance.now()), 1000);
     return () => globalThis.clearInterval(intervalId);
   }, [startedAt]);
 
-  const currentWord = words[currentWordIndex] ?? '';
+  const elapsedSeconds = startedAt === null ? 0 : Math.max(0, Math.floor((now - startedAt) / 1000));
 
-  function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const nextValue = event.target.value;
-
-    if (!startedAt && nextValue.trim().length > 0) {
-      setStartedAt(Date.now());
-    }
-
-    if (!nextValue.endsWith(' ')) {
-      setTypedValue(nextValue);
-      return;
-    }
-
-    const completedWord = nextValue.trim();
-
-    if (!completedWord) {
-      setTypedValue('');
-      return;
-    }
-
-    const isCorrect = completedWord === currentWord;
-    const nextResults = [...wordResults];
-    nextResults[currentWordIndex] = isCorrect ? 'correct' : 'incorrect';
-    const nextStartedAt = startedAt ?? Date.now();
-
-    if (currentWordIndex === words.length - 1) {
-      const finishedAt = Date.now();
-      const result = buildResult({
-        words,
-        wordResults: nextResults,
-        startedAt: nextStartedAt,
-        finishedAt,
+  function finish(finished: Round) {
+    const result = scoreRound(finished, performance.now());
+    try {
+      addToHistory(localStorage, {
+        modeId: mode.id,
+        modeName: mode.name,
+        wpm: result.wpm,
+        accuracy: result.accuracy,
+        completedAt: new Date().toISOString(),
+        round: roundKey(session),
       });
-
-      // Persist to session history (client-side only)
-      try {
-        const historyEntry = {
-          modeId: mode.id,
-          modeName: mode.name,
-          wpm: result.wpm,
-          accuracy: result.accuracy,
-          completedAt: result.completedAt,
-        };
-        const existing: unknown[] = JSON.parse(localStorage.getItem('session-history') ?? '[]');
-        localStorage.setItem('session-history', JSON.stringify([historyEntry, ...existing].slice(0, 10)));
-      } catch {
-        // localStorage unavailable — ignore silently
-      }
-
-      setWordResults(nextResults);
-      setTypedValue('');
-      navigate('/results', {
-        replace: true,
-        state: {
-          mode,
-          session,
-          result,
-          wordResults: nextResults,
-        },
-      });
-      return;
+    } catch {
+      // localStorage unavailable — ignore silently
     }
 
-    setWordResults(nextResults);
-    setCurrentWordIndex((value) => value + 1);
-    setTypedValue('');
+    navigate('/results', {
+      replace: true,
+      state: { mode, session, result, typedWords: finished.committed },
+    });
   }
 
+  function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
+    if (round.finishedAt !== null) return;
+    const next = applyInput(round, event.target.value, performance.now());
+    setRound(next);
+    if (next.finishedAt !== null) finish(next);
+  }
+
+  const wordNumber = Math.min(round.committed.length + 1, words.length);
+
   return (
-    <section className="page practice-page">
-      <header className="practice-header">
-        <div className="practice-header-top">
-          <div className="practice-header-info">
-            <p className="practice-eyebrow">{mode.name}</p>
-            <div className="practice-mode-details" aria-label="Practice details">
-              <span>{mode.metadata.difficulty}</span>
-              <span aria-hidden="true">·</span>
-              <span>{mode.metadata.language}</span>
-            </div>
-          </div>
-          <div className="typing-stats">
-            <div className="stat-item">
-              <span className="stat-label">Time</span>
-              <span className="stat-value">{formatDuration(elapsedSeconds)}</span>
-            </div>
-            <div className="stat-item">
-              <span className="stat-label">Word</span>
-              <span
-                key={currentWordIndex}
-                className="stat-value stat-value--live"
-                aria-live="polite"
-              >
-                {Math.min(currentWordIndex + 1, words.length)}/{words.length}
-              </span>
-            </div>
-          </div>
+    <section className={`page${startedAt !== null && isFocused ? ' is-typing' : ''}`}>
+      <div className="mode-toolbar">
+        <nav className="mode-tabs" aria-label="Practice modes">
+          {getPracticeModes().map(({ id, label }) => (
+            <Link
+              key={id}
+              to={`/practice/${id}`}
+              className="mode-tab"
+              aria-current={id === mode.id ? 'page' : undefined}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <p className="mode-details" aria-label="Practice details">
+          {mode.metadata.difficulty} · {mode.metadata.language}
+        </p>
+      </div>
+
+      <header className="session-status">
+        <h1>{mode.name}</h1>
+        <div className="typing-stats">
+          <span>
+            <span className="stat-label">WPM</span>{' '}
+            {/* The first seconds swing too wildly to be useful */}
+            {elapsedSeconds < 2 ? '–' : scoreRound(round, now).wpm}
+          </span>
+          <span>
+            <span className="stat-label">Time</span> {formatDuration(elapsedSeconds)}
+          </span>
+          <span>
+            <span className="stat-label">Word</span> {wordNumber}/{words.length}
+          </span>
         </div>
-        <progress
-          className="practice-progress"
-          value={currentWordIndex}
-          max={words.length}
-          aria-label="Session progress"
-        />
       </header>
+      <progress
+        className="practice-progress"
+        value={round.committed.length}
+        max={words.length}
+        aria-label="Session progress"
+      />
 
-      <div className="typing-session">
-        <Quote
-          words={words}
-          currentWordIndex={currentWordIndex}
-          currentInput={typedValue}
-          wordResults={wordResults}
+      <div className={`arena${startedAt === null ? ' is-ready' : ''}${isFocused ? '' : ' is-blurred'}`}>
+        <Passage round={round} />
+        {/* Covers the passage so a click or tap anywhere on the text focuses it natively */}
+        <input
+          id="typing-input"
+          ref={inputRef}
+          name="typed"
+          lang="sw"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck="false"
+          value={round.input}
+          inputMode="text"
+          autoCapitalize="none"
+          aria-label="Type the passage"
+          aria-describedby="current-word typing-help"
+          onChange={handleChange}
+          onPaste={(event) => event.preventDefault()}
+          onDrop={(event) => event.preventDefault()}
+          // The caret is drawn at the end of what was typed, so keep the real one there too
+          onKeyDown={(event) => {
+            if (CARET_KEYS.has(event.key)) event.preventDefault();
+          }}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
         />
-
-        <div className="typing-controls">
-          <label className="input-label" htmlFor="typing-input">
-            Type here
-          </label>
-          <input
-            id="typing-input"
-            ref={inputRef}
-            name="typed"
-            autoComplete="off"
-            spellCheck="false"
-            value={typedValue}
-            placeholder="Start typing…"
-            inputMode="text"
-            autoCapitalize="none"
-            enterKeyHint="done"
-            aria-describedby="typing-help"
-            onChange={handleChange}
-            onPaste={(event) => event.preventDefault()}
-          />
-          <p id="typing-help" className="typing-help">
-            Press <kbd>Esc</kbd> to restart · words are checked when you press space
+        {!isFocused && (
+          <p className="focus-prompt">
+            {startedAt === null ? 'Click or tap here to start' : 'Click or tap here to continue. The clock is still running.'}
           </p>
-          <div className="typing-actions">
-            <button type="button" className="secondary-action" onClick={onRestart}>
-              Restart
-            </button>
-            <button type="button" className="secondary-action" onClick={() => navigate('/')}>
-              Cancel
-            </button>
-          </div>
+        )}
+      </div>
+      <p id="current-word" className="visually-hidden" lang="sw" aria-live="polite">
+        {words[wordNumber - 1]}
+      </p>
+
+      <div className="typing-footer">
+        <p id="typing-help" className="help-text">
+          Press space after each word. Backspace fixes the current word. <kbd>Esc</kbd> restarts.
+        </p>
+        <div className="typing-actions">
+          <button type="button" className="secondary-action" onClick={onRestart}>
+            Restart
+          </button>
+          <button type="button" className="text-action" onClick={() => navigate('/practice')}>
+            Cancel
+          </button>
         </div>
       </div>
 
-      <aside className="practice-reference">
-        <h2>Content reference</h2>
-        <dl>
-          <div>
-            <dt>Source</dt>
-            <dd>{session.meta.sourceAttribution}</dd>
-          </div>
-          <div>
-            <dt>Origin</dt>
-            <dd>{session.meta.authorOrigin}</dd>
-          </div>
-          <div>
-            <dt>Tags</dt>
-            <dd>{session.meta.tags.join(', ')}</dd>
-          </div>
-        </dl>
-      </aside>
+      <ContentReference
+        entries={[
+          { term: 'Source', detail: session.meta.sourceAttribution },
+          { term: 'Origin', detail: session.meta.authorOrigin },
+          { term: 'Tags', detail: session.meta.tags.join(', ') },
+        ]}
+      />
     </section>
   );
 }

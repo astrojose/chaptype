@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
+import { ContentReference } from '../components/content-reference';
 import { buildMeta } from '../seo';
 
 export function meta() {
@@ -50,12 +51,12 @@ export default function ResultsRoute() {
     );
   }
 
-  const { mode, result, session, wordResults } = state as {
+  const { mode, result, session, typedWords } = state as {
     mode: { id: string; name: string };
     result: {
       wpm: number;
       accuracy: number;
-      errors: number;
+      mistakes: number;
       elapsedSeconds: number;
     };
     session: {
@@ -63,25 +64,25 @@ export default function ResultsRoute() {
       translations?: (string | null)[];
       meta: { category: string; sourceAttribution: string; authorOrigin: string };
     };
-    wordResults?: ('correct' | 'incorrect' | null)[];
+    typedWords?: string[];
   };
 
   // Build missed-word pairs only when translations are available (swahili-words mode)
   const missedWords: { sw: string; en: string }[] = [];
-  if (wordResults && session.translations) {
+  if (typedWords && session.translations) {
     const words = session.text.trim().split(/\s+/);
     const translations = session.translations;
     words.forEach((word, i) => {
       const translation = translations[i];
-      if (wordResults[i] === 'incorrect' && translation) {
+      if (typedWords[i] !== word && translation) {
         missedWords.push({ sw: word, en: translation });
       }
     });
   }
 
   return (
-    <section className="page results-page">
-      <header className="results-header">
+    <section className="page">
+      <header className="page-header">
         <div>
           <p className="eyebrow">Session complete</p>
           <h1>{mode.name}</h1>
@@ -101,8 +102,8 @@ export default function ResultsRoute() {
           <strong>{result.accuracy}%</strong>
         </article>
         <article className="result-card">
-          <span>Errors</span>
-          <strong>{result.errors}</strong>
+          <span>Mistakes</span>
+          <strong>{result.mistakes}</strong>
         </article>
         <article className="result-card">
           <span>Duration</span>
@@ -114,9 +115,9 @@ export default function ResultsRoute() {
         <article className="missed-words">
           <h2>Words to review</h2>
           <ul className="missed-words-list">
-            {missedWords.map(({ sw, en }) => (
-              <li key={sw} className="missed-word-item">
-                <span className="missed-word-sw">{sw}</span>
+            {missedWords.map(({ sw, en }, index) => (
+              <li key={`${sw}-${index}`} className="missed-word-item">
+                <span className="missed-word-sw" lang="sw">{sw}</span>
                 <span className="missed-word-en">{en}</span>
               </li>
             ))}
@@ -124,23 +125,13 @@ export default function ResultsRoute() {
         </article>
       )}
 
-      <article className="result-details">
-        <h2>Practice source</h2>
-        <dl>
-          <div>
-            <dt>Category</dt>
-            <dd>{session.meta.category}</dd>
-          </div>
-          <div>
-            <dt>Source</dt>
-            <dd>{session.meta.sourceAttribution}</dd>
-          </div>
-          <div>
-            <dt>Origin</dt>
-            <dd>{session.meta.authorOrigin}</dd>
-          </div>
-        </dl>
-      </article>
+      <ContentReference
+        entries={[
+          { term: 'Category', detail: session.meta.category },
+          { term: 'Source', detail: session.meta.sourceAttribution },
+          { term: 'Origin', detail: session.meta.authorOrigin },
+        ]}
+      />
     </section>
   );
 }

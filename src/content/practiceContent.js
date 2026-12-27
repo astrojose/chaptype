@@ -34,6 +34,7 @@ export const PRACTICE_MODES = [
   {
     id: 'swahili-words',
     name: 'Swahili Words',
+    label: 'Words',
     description: 'Build consistency with high-frequency Swahili vocabulary drills.',
     sourceKey: 'swahiliWords',
     sessionType: 'generated',
@@ -54,6 +55,7 @@ export const PRACTICE_MODES = [
   {
     id: 'swahili-quotes',
     name: 'Swahili Quotes',
+    label: 'Quotes',
     description: 'Practice longer passages with culturally rooted quotations and excerpts.',
     sourceKey: 'swahiliQuotes',
     sessionType: 'entry',

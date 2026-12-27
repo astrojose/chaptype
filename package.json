@@ -14,7 +14,7 @@
     "build": "react-router build",
     "start": "node ./server.js",
     "typecheck": "tsc --noEmit",
-    "test": "echo 'Tests not configured yet'"
+    "test": "node --test tests/*.test.js"
   },
   "devDependencies": {
     "@react-router/dev": "^7.0.0",
