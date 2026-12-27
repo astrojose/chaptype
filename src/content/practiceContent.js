@@ -38,7 +38,13 @@ export const PRACTICE_MODES = [
     description: 'Build consistency with high-frequency Swahili vocabulary drills.',
     sourceKey: 'swahiliWords',
     sessionType: 'generated',
-    sessionSize: 40,
+    // The first is the default. Timed rounds get more words than anyone can type in the time.
+    rounds: [
+      { id: 'words-25', label: '25 words', wordCount: 25 },
+      { id: 'words-50', label: '50 words', wordCount: 50 },
+      { id: 'time-30', label: '30 seconds', wordCount: 150, timeLimitSeconds: 30 },
+      { id: 'time-60', label: '60 seconds', wordCount: 300, timeLimitSeconds: 60 },
+    ],
     defaultFilters: {
       category: 'word',
       language: 'sw',
@@ -112,14 +118,16 @@ export const getPracticeEntries = (modeId, filters = {}) => {
   );
 };
 
-const buildGeneratedSession = (mode, entries) => {
+const buildGeneratedSession = (mode, entries, roundId) => {
+  const round = mode.rounds.find(({ id }) => id === roundId) ?? mode.rounds[0];
   // Words with several meanings have several entries; use each word once per round.
   const uniqueEntries = new Map(shuffle(entries).map((entry) => [entry.text, entry]));
-  const selectedEntries = [...uniqueEntries.values()].slice(0, mode.sessionSize);
+  const selectedEntries = [...uniqueEntries.values()].slice(0, round.wordCount);
 
   return {
     id: `${mode.id}-${Date.now()}`,
     modeId: mode.id,
+    round,
     text: selectedEntries.map((entry) => entry.text).join(' '),
     entryIds: selectedEntries.map((entry) => entry.id),
     translations: selectedEntries.map((entry) => entry.meta.translation),
@@ -154,7 +162,7 @@ const buildEntrySession = (mode, entries) => {
   };
 };
 
-export const getPracticeSession = (modeId) => {
+export const getPracticeSession = (modeId, roundId) => {
   const mode = getPracticeMode(modeId);
 
   if (!mode) {
@@ -168,7 +176,7 @@ export const getPracticeSession = (modeId) => {
   }
 
   if (mode.sessionType === 'generated') {
-    return buildGeneratedSession(mode, entries);
+    return buildGeneratedSession(mode, entries, roundId);
   }
 
   return buildEntrySession(mode, entries);

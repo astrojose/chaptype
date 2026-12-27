@@ -13,7 +13,7 @@ export function PracticeArena(
   const session = restartSession ?? loadedSession;
 
   function handleRestart() {
-    const nextSession = getPracticeSession(mode.id) as PracticeSession | null;
+    const nextSession = getPracticeSession(mode.id, session.round?.id) as PracticeSession | null;
     if (nextSession) {
       const nextVersion = restartVersion + 1;
       setRestartVersion(nextVersion);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { applyInput, countCredited, createRound, scoreRound } from '../app/typing.ts';
+import { applyInput, countCredited, createRound, expireRound, scoreRound } from '../app/typing.ts';
 
 /** Types keys one at a time the way the text field reports them. '<' is Backspace. */
 function type(round, keys, { start = 0, step = 100 } = {}) {
@@ -107,4 +107,22 @@ test('accuracy never rounds up to 100% after a mistake', () => {
   const word = 'a'.repeat(300);
   const round = type(createRound(word), `x<${word}`);
   assert.equal(scoreRound(round, 0).accuracy, 99);
+});
+
+test('a timed round starts on the first key and ends exactly at its limit', () => {
+  const idle = createRound('kama mimi yake', 30000);
+  assert.equal(expireRound(idle, 99999), idle);
+  const typing = type(idle, 'kama mi', { start: 5000 });
+  assert.equal(expireRound(typing, 34999), typing);
+  const expired = expireRound(typing, 36000);
+  assert.equal(expired.finishedAt, 35000);
+  assert.deepEqual(expired.committed, ['kama']);
+  assert.deepEqual(scoreRound(expired, 0), { elapsedSeconds: 30, wpm: 3, accuracy: 100, mistakes: 0 });
+});
+
+test('a key pressed after the limit is not counted, even if the timer is late', () => {
+  const typing = type(createRound('kama mimi', 30000), 'kam');
+  const late = applyInput(typing, 'kama', 30000);
+  assert.equal(late.finishedAt, 30000);
+  assert.equal(late.input, 'kam');
 });

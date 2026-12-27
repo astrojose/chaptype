@@ -32,7 +32,7 @@ test('only the ten newest entries are kept', () => {
   assert.equal(history[0].wpm, 12);
 });
 
-test('quotes compare by quote and word rounds by length', () => {
+test('quotes compare by quote and word rounds by chosen length', () => {
   assert.equal(roundKey({ modeId: 'swahili-quotes', entryIds: ['quote-3'] }), 'swahili-quotes:quote-3');
-  assert.equal(roundKey({ modeId: 'swahili-words', entryIds: ['word-1', 'word-2'] }), 'swahili-words:2');
+  assert.equal(roundKey({ modeId: 'swahili-words', entryIds: ['word-1', 'word-2'], round: { id: 'time-30' } }), 'swahili-words:time-30');
 });

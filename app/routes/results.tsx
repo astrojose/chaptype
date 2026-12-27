@@ -22,17 +22,23 @@ function isInteractiveTarget(target: EventTarget | null) {
   );
 }
 
+type RetryState = { mode: { id: string }; session: { round?: { id: string } } };
+
+function getRetryPath({ mode, session }: RetryState) {
+  return `/practice/${mode.id}${session.round ? `?round=${session.round.id}` : ''}`;
+}
+
 export default function ResultsRoute() {
   const { state } = useLocation();
   const navigate = useNavigate();
 
-  // Enter key → try again (same mode); ignore if focus is on an interactive element
+  // Enter key → try again (same mode and length); ignore if focus is on an interactive element
   React.useEffect(() => {
     if (!state?.mode) return;
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Enter' || event.defaultPrevented) return;
       if (isInteractiveTarget(event.target)) return;
-      navigate(`/practice/${(state as { mode: { id: string } }).mode.id}`);
+      navigate(getRetryPath(state as RetryState));
     }
     globalThis.addEventListener('keydown', handleKeyDown);
     return () => globalThis.removeEventListener('keydown', handleKeyDown);
@@ -61,6 +67,7 @@ export default function ResultsRoute() {
     };
     session: {
       text: string;
+      round?: { id: string; label: string };
       translations?: (string | null)[];
       meta: { category: string; sourceAttribution: string; authorOrigin: string };
     };
@@ -70,7 +77,8 @@ export default function ResultsRoute() {
   // Quotes have no translations. Single words may have none either, but are still worth reviewing.
   const missedWords: { sw: string; en: string | null }[] = [];
   if (typedWords && session.translations) {
-    const words = session.text.trim().split(/\s+/);
+    // A timed round ends before all of its words are reached
+    const words = session.text.trim().split(/\s+/).slice(0, typedWords.length);
     const translations = session.translations;
     words.forEach((word, i) => {
       if (typedWords[i] !== word) missedWords.push({ sw: word, en: translations[i] });
@@ -81,10 +89,10 @@ export default function ResultsRoute() {
     <section className="page">
       <header className="page-header">
         <div>
-          <p className="eyebrow">Session complete</p>
+          <p className="eyebrow">Session complete{session.round && ` · ${session.round.label}`}</p>
           <h1>{mode.name}</h1>
         </div>
-        <Link className="primary-action" to={`/practice/${mode.id}`}>
+        <Link className="primary-action" to={getRetryPath({ mode, session })}>
           Try again
         </Link>
       </header>
