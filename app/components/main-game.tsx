@@ -1,15 +1,23 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useBlocker, useNavigate } from 'react-router';
 
 import { getPracticeModes } from '../../src/content/practiceContent';
 import { addToHistory, roundKey } from '../session-history';
-import { applyInput, createRound, scoreRound } from '../typing';
+import { applyInput, createRound, expireRound, getDeadline, scoreRound } from '../typing';
 import type { Round } from '../typing';
 import { ContentReference } from './content-reference';
 import { Passage } from './passage';
 
+export type RoundOption = {
+  id: string;
+  label: string;
+  timeLimitSeconds?: number;
+};
+
 export type PracticeMode = {
   id: string;
+  /** Lengths to choose from. Quotes have none: a round is the whole passage. */
+  rounds?: RoundOption[];
   name: string;
   description: string;
   metadata: {
@@ -25,6 +33,7 @@ export type PracticeMode = {
 export type PracticeSession = {
   id: string;
   modeId: string;
+  round?: RoundOption;
   text: string;
   entryIds: string[];
   translations?: (string | null)[];
@@ -46,6 +55,8 @@ function formatDuration(totalSeconds: number) {
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
+// Marks navigation the player has already chosen over the round
+const LEAVE_ROUND = { leaveRound: true };
 const CARET_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
 
 export function MainGame(
@@ -57,11 +68,21 @@ export function MainGame(
 ) {
   const navigate = useNavigate();
   const inputRef = React.useRef<HTMLInputElement | null>(null);
-  const [round, setRound] = React.useState(() => createRound(session.text));
+  const timeLimitSeconds = session.round?.timeLimitSeconds;
+  const [round, setRound] = React.useState(() => createRound(
+    session.text,
+    timeLimitSeconds ? timeLimitSeconds * 1000 : null,
+  ));
   const [now, setNow] = React.useState(0);
   // Assume focus until the effect below checks, so the prompt does not flash on load.
   const [isFocused, setIsFocused] = React.useState(true);
   const { startedAt, words } = round;
+  const blocker = useBlocker(({ nextLocation }) => (
+    startedAt !== null
+    && nextLocation.pathname !== '/results'
+    && nextLocation.state?.leaveRound !== true
+  ));
+  const isLeaving = blocker.state === 'blocked';
 
   React.useEffect(() => {
     // Keep the page at the top on small screens instead of scrolling to the passage.
@@ -95,6 +116,18 @@ export function MainGame(
     return () => globalThis.clearInterval(intervalId);
   }, [startedAt]);
 
+  // Runs again after each key so the callback always ends the latest round.
+  React.useEffect(() => {
+    const deadline = getDeadline(round);
+    if (deadline === null || round.finishedAt !== null) return undefined;
+    const timeoutId = globalThis.setTimeout(() => {
+      const expired = expireRound(round, deadline);
+      setRound(expired);
+      finish(expired);
+    }, deadline - performance.now());
+    return () => globalThis.clearTimeout(timeoutId);
+  }, [round]);
+
   const elapsedSeconds = startedAt === null ? 0 : Math.max(0, Math.floor((now - startedAt) / 1000));
 
   function finish(finished: Round) {
@@ -107,6 +140,7 @@ export function MainGame(
         accuracy: result.accuracy,
         completedAt: new Date().toISOString(),
         round: roundKey(session),
+        roundLabel: session.round?.label,
       });
     } catch {
       // localStorage unavailable — ignore silently
@@ -123,6 +157,11 @@ export function MainGame(
     const next = applyInput(round, event.target.value, performance.now());
     setRound(next);
     if (next.finishedAt !== null) finish(next);
+  }
+
+  function keepTyping() {
+    blocker.reset?.();
+    inputRef.current?.focus({ preventScroll: true });
   }
 
   const wordNumber = Math.min(round.committed.length + 1, words.length);
@@ -142,9 +181,22 @@ export function MainGame(
             </Link>
           ))}
         </nav>
-        <p className="mode-details" aria-label="Practice details">
-          {mode.metadata.difficulty} · {mode.metadata.language}
-        </p>
+        {mode.rounds && (
+          <nav className="round-options" aria-label="Round length">
+            {mode.rounds.map(({ id, label }) => (
+              <Link
+                key={id}
+                to={{ search: `?round=${id}` }}
+                className="round-option"
+                aria-current={id === session.round?.id ? 'true' : undefined}
+                preventScrollReset
+                replace
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+        )}
       </div>
 
       <header className="session-status">
@@ -156,17 +208,18 @@ export function MainGame(
             {elapsedSeconds < 2 ? '–' : scoreRound(round, now).wpm}
           </span>
           <span>
-            <span className="stat-label">Time</span> {formatDuration(elapsedSeconds)}
+            <span className="stat-label">{timeLimitSeconds ? 'Time left' : 'Time'}</span>{' '}
+            {formatDuration(timeLimitSeconds ? Math.max(0, timeLimitSeconds - elapsedSeconds) : elapsedSeconds)}
           </span>
           <span>
-            <span className="stat-label">Word</span> {wordNumber}/{words.length}
+            <span className="stat-label">Word</span> {wordNumber}{!timeLimitSeconds && `/${words.length}`}
           </span>
         </div>
       </header>
       <progress
         className="practice-progress"
-        value={round.committed.length}
-        max={words.length}
+        value={timeLimitSeconds ? elapsedSeconds : round.committed.length}
+        max={timeLimitSeconds ?? words.length}
         aria-label="Session progress"
       />
 
@@ -196,7 +249,29 @@ export function MainGame(
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
         />
-        {!isFocused && (
+        {isLeaving && (
+          <div
+            className="leave-prompt"
+            role="alertdialog"
+            aria-labelledby="leave-title"
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape') return;
+              event.preventDefault();
+              keepTyping();
+            }}
+          >
+            <p id="leave-title">Leave this round? Your progress will be lost.</p>
+            <div>
+              <button type="button" className="primary-action" autoFocus onClick={keepTyping}>
+                Keep typing
+              </button>
+              <button type="button" className="secondary-action" onClick={() => blocker.proceed?.()}>
+                Leave round
+              </button>
+            </div>
+          </div>
+        )}
+        {!isFocused && !isLeaving && (
           <p className="focus-prompt">
             {startedAt === null ? 'Click or tap here to start' : 'Click or tap here to continue. The clock is still running.'}
           </p>
@@ -209,12 +284,13 @@ export function MainGame(
       <div className="typing-footer">
         <p id="typing-help" className="help-text">
           Press space after each word. Backspace fixes the current word. <kbd>Esc</kbd> restarts.
+          <span className="touch-note"> Best with a physical keyboard.</span>
         </p>
         <div className="typing-actions">
           <button type="button" className="secondary-action" onClick={onRestart}>
             Restart
           </button>
-          <button type="button" className="text-action" onClick={() => navigate('/practice')}>
+          <button type="button" className="text-action" onClick={() => navigate('/practice', { state: LEAVE_ROUND })}>
             Cancel
           </button>
         </div>
@@ -222,6 +298,7 @@ export function MainGame(
 
       <ContentReference
         entries={[
+          { term: 'Level', detail: mode.metadata.difficulty },
           { term: 'Source', detail: session.meta.sourceAttribution },
           { term: 'Origin', detail: session.meta.authorOrigin },
           { term: 'Tags', detail: session.meta.tags.join(', ') },

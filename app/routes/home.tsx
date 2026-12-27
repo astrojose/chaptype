@@ -1,4 +1,5 @@
 import { useLoaderData } from 'react-router';
+import type { LoaderFunctionArgs } from 'react-router';
 
 import { PracticeArena } from '../components/practice-arena';
 import { loadPractice } from '../practice-session';
@@ -12,8 +13,8 @@ export function meta() {
   });
 }
 
-export function loader() {
-  return loadPractice('swahili-words');
+export function loader({ request }: LoaderFunctionArgs) {
+  return loadPractice('swahili-words', request);
 }
 
 export default function HomeRoute() {

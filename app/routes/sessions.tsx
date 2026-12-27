@@ -82,6 +82,7 @@ function SessionHistory({ history }: Readonly<{ history: HistoryEntry[] }>) {
                   month: 'short',
                   day: 'numeric',
                 })}
+                {entry.roundLabel && ` · ${entry.roundLabel}`}
                 {!hasCurrentScoring(entry) && ' · earlier scoring'}
               </time>
             </div>

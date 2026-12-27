@@ -11,14 +11,17 @@ export type HistoryEntry = {
   accuracy: number;
   completedAt: string;
   scoring?: number;
-  /** Rounds are comparable only when this matches: the same quote, or the same number of words. */
+  /** Rounds are comparable only when this matches: the same quote, or the same length or time. */
   round?: string;
+  roundLabel?: string;
 };
 
 type HistoryStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
-export function roundKey({ modeId, entryIds }: { modeId: string; entryIds: string[] }) {
-  return `${modeId}:${entryIds.length === 1 ? entryIds[0] : entryIds.length}`;
+export function roundKey(
+  { modeId, entryIds, round }: { modeId: string; entryIds: string[]; round?: { id: string } },
+) {
+  return `${modeId}:${round?.id ?? entryIds[0]}`;
 }
 
 export function readHistory(storage: HistoryStorage): HistoryEntry[] {
