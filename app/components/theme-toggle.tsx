@@ -40,13 +40,8 @@ export function applyThemeToggle(): void {
 }
 
 export function ThemeToggle({ onToggle }: Readonly<{ onToggle: () => void }>) {
-  const [theme, setTheme] = React.useState<'dark' | 'light'>(() => {
-    if (typeof document !== 'undefined') {
-      const current = document.documentElement.getAttribute('data-theme');
-      if (current === 'dark' || current === 'light') return current;
-    }
-    return 'dark';
-  });
+  // Must match the server's first render; the effect below reads the real theme.
+  const [theme, setTheme] = React.useState<'dark' | 'light'>('dark');
 
   React.useEffect(() => {
     const current = document.documentElement.getAttribute('data-theme') as 'dark' | 'light' | null;
