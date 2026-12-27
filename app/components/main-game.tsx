@@ -2,11 +2,13 @@ import React from 'react';
 import { Link, useBlocker, useNavigate } from 'react-router';
 
 import { getPracticeModes } from '../../src/content/practiceContent';
+import { getNextKey } from '../keyboard';
 import { recordRound, roundKey } from '../session-history';
 import type { Comparison } from '../session-history';
 import { applyInput, createRound, expireRound, getDeadline, scoreRound, tallyKeys } from '../typing';
 import type { Round } from '../typing';
 import { ContentReference } from './content-reference';
+import { FingerHints } from './finger-hints';
 import { Passage } from './passage';
 
 export type RoundOption = {
@@ -64,6 +66,7 @@ function formatDuration(totalSeconds: number) {
 
 // Marks navigation the player has already chosen over the round
 const LEAVE_ROUND = { leaveRound: true };
+const FINGER_HINTS_KEY = 'finger-hints';
 const CARET_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
 
 // Quote records are for one quote, so repeating it is the point. Word records are for fresh words.
@@ -92,6 +95,7 @@ export function MainGame(
   const [now, setNow] = React.useState(0);
   // Assume focus until the effect below checks, so the prompt does not flash on load.
   const [isFocused, setIsFocused] = React.useState(true);
+  const [showHints, setShowHints] = React.useState(false);
   const { startedAt, words } = round;
   const blocker = useBlocker(({ nextLocation }) => (
     startedAt !== null
@@ -104,6 +108,11 @@ export function MainGame(
     // Keep the page at the top on small screens instead of scrolling to the passage.
     inputRef.current?.focus({ preventScroll: true });
     setIsFocused(document.activeElement === inputRef.current);
+    try {
+      setShowHints(localStorage.getItem(FINGER_HINTS_KEY) === 'on');
+    } catch {
+      // localStorage unavailable — hints stay off
+    }
   }, []);
 
   React.useEffect(() => {
@@ -177,6 +186,17 @@ export function MainGame(
     const next = applyInput(round, event.target.value, performance.now());
     setRound(next);
     if (next.finishedAt !== null) finish(next);
+  }
+
+  function toggleHints() {
+    const next = !showHints;
+    setShowHints(next);
+    try {
+      localStorage.setItem(FINGER_HINTS_KEY, next ? 'on' : 'off');
+    } catch {
+      // localStorage unavailable — the choice lasts for this round only
+    }
+    inputRef.current?.focus({ preventScroll: true });
   }
 
   function keepTyping() {
@@ -301,12 +321,22 @@ export function MainGame(
         {words[wordNumber - 1]}
       </p>
 
+      {showHints && <FingerHints hint={getNextKey(round)} />}
+
       <div className="typing-footer">
         <p id="typing-help" className="help-text">
           Press space after each word. Backspace fixes the current word. <kbd>Esc</kbd> restarts.
           <span className="touch-note"> Best with a physical keyboard.</span>
         </p>
         <div className="typing-actions">
+          <button
+            type="button"
+            className="text-action hints-toggle"
+            aria-pressed={showHints}
+            onClick={toggleHints}
+          >
+            Finger hints: {showHints ? 'on' : 'off'}
+          </button>
           <button type="button" className="secondary-action" onClick={onRestart}>
             Restart
           </button>

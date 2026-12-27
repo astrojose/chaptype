@@ -585,6 +585,79 @@ kbd {
   opacity: 1;
 }
 
+.finger-hints {
+  margin-bottom: 1.25rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.finger-hints p {
+  min-height: 1.6em;
+  margin-bottom: 0.75rem;
+  text-align: center;
+}
+
+.keyboard {
+  display: grid;
+  gap: 0.3125rem;
+  width: fit-content;
+  margin-inline: auto;
+}
+
+.keyboard-row {
+  display: flex;
+  gap: 0.3125rem;
+}
+
+/* Offsets match a real keyboard, where each row sits a fraction of a key to the right */
+.keyboard-row:nth-child(1) {
+  margin-left: 1.859rem;
+}
+
+.keyboard-row:nth-child(2) {
+  margin-left: 3.141rem;
+}
+
+.keyboard-row:nth-child(3) {
+  margin-left: 3.781rem;
+}
+
+.keyboard-row:nth-child(5) {
+  margin-left: 10.188rem;
+}
+
+.key {
+  display: grid;
+  flex: 0 0 2.25rem;
+  place-items: center;
+  height: 2.125rem;
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+
+.key[data-key^="Shift"],
+.key[data-key="Backspace"] {
+  flex-basis: 4.75rem;
+}
+
+.key[data-key=" "] {
+  flex-basis: 15.063rem;
+}
+
+/* The raised bars on F and J that place the index fingers */
+.key.is-home {
+  box-shadow: inset 0 -3px 0 -1px var(--text-muted);
+}
+
+.key.is-next {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
 .typing-footer {
   display: flex;
   justify-content: space-between;
@@ -1057,6 +1130,11 @@ kbd {
 
   .site-footer {
     justify-content: flex-start;
+  }
+
+  .finger-hints,
+  .hints-toggle {
+    display: none;
   }
 
   .round-options {
