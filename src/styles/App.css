@@ -346,7 +346,8 @@ kbd {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 1.25rem;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
   border-bottom: 1px solid var(--border);
 }
 
@@ -374,9 +375,29 @@ kbd {
   border-bottom-color: currentColor;
 }
 
-.mode-details {
+.round-options {
+  display: flex;
+  gap: 1.25rem;
+  font-size: 0.875rem;
+}
+
+.round-option {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
   color: var(--text-muted);
-  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.round-option:hover {
+  color: var(--text);
+}
+
+.round-option[aria-current] {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.4em;
 }
 
 .session-status {
@@ -522,6 +543,33 @@ kbd {
   font-weight: 500;
   text-align: center;
   pointer-events: none;
+}
+
+.leave-prompt {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 1rem;
+  background: var(--bg);
+  font-weight: 500;
+  text-align: center;
+}
+
+.leave-prompt > div {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.touch-note {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .touch-note {
+    display: inline;
+  }
 }
 
 /* Everything but the passage steps back during a round, and returns on hover or focus */
@@ -966,6 +1014,13 @@ kbd {
 
   .site-footer {
     justify-content: flex-start;
+  }
+
+  .round-options {
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+    font-size: 0.8125rem;
   }
 
   .typing-footer {

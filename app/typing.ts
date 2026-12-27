@@ -8,6 +8,8 @@ export type Round = {
   /** What is typed so far for the current word. */
   input: string;
   attempts: KeyAttempt[];
+  /** Set for timed rounds, which end this long after the first key. */
+  limitMs: number | null;
   startedAt: number | null;
   finishedAt: number | null;
 };
@@ -22,12 +24,13 @@ export type RoundResult = {
 // Keys past this overrun still count as mistakes but are not shown, so the passage cannot balloon.
 const MAX_EXTRA_CHARACTERS = 8;
 
-export function createRound(text: string): Round {
+export function createRound(text: string, limitMs: number | null = null): Round {
   return {
     words: text.trim().split(/\s+/),
     committed: [],
     input: '',
     attempts: [],
+    limitMs,
     startedAt: null,
     finishedAt: null,
   };
@@ -67,15 +70,27 @@ function typeCharacter(round: Round, typed: string, now: number): Round {
   return { ...next, input: nextInput };
 }
 
+export function getDeadline({ startedAt, limitMs }: Round) {
+  return startedAt === null || limitMs === null ? null : startedAt + limitMs;
+}
+
+/** Ends a timed round exactly at its deadline, however late the caller notices. */
+export function expireRound(round: Round, now: number): Round {
+  const deadline = getDeadline(round);
+  if (round.finishedAt !== null || deadline === null || now < deadline) return round;
+  return { ...round, finishedAt: deadline };
+}
+
 /** Applies a new value of the text field: removed characters are free, added ones are attempts. */
-export function applyInput(round: Round, value: string, now: number): Round {
+export function applyInput(current: Round, value: string, now: number): Round {
+  const round = expireRound(current, now);
   if (round.finishedAt !== null) return round;
 
   let kept = 0;
   while (kept < value.length && value[kept] === round.input[kept]) kept += 1;
 
   return Array.from(value.slice(kept)).reduce(
-    (current, character) => typeCharacter(current, character, now),
+    (next, character) => typeCharacter(next, character, now),
     { ...round, input: round.input.slice(0, kept) },
   );
 }

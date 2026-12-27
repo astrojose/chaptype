@@ -14,8 +14,8 @@ export function meta({ loaderData, params }: MetaArgs<typeof loader>) {
   });
 }
 
-export function loader({ params }: LoaderFunctionArgs) {
-  return loadPractice(params.mode);
+export function loader({ params, request }: LoaderFunctionArgs) {
+  return loadPractice(params.mode, request);
 }
 
 export default function PracticeRoute() {
