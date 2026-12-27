@@ -2,7 +2,14 @@ import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
 import { ContentReference } from '../components/content-reference';
+import { getRoundLabel, isUnranked } from '../components/main-game';
+import type { PracticeSession } from '../components/main-game';
+import { WeakKeys } from '../components/weak-keys';
+import { buildPracticePath } from '../practice-session';
 import { buildMeta } from '../seo';
+import { RECORD_MIN_ACCURACY } from '../session-history';
+import type { Comparison } from '../session-history';
+import type { KeyTally, RoundResult } from '../typing';
 
 export function meta() {
   return buildMeta({
@@ -22,23 +29,61 @@ function isInteractiveTarget(target: EventTarget | null) {
   );
 }
 
-type RetryState = { mode: { id: string }; session: { round?: { id: string } } };
+type ResultsState = {
+  mode: { id: string; name: string };
+  result: RoundResult;
+  session: PracticeSession;
+  comparison?: Comparison | null;
+  keys?: KeyTally;
+  typedWords?: string[];
+};
 
-function getRetryPath({ mode, session }: RetryState) {
-  return `/practice/${mode.id}${session.round ? `?round=${session.round.id}` : ''}`;
+function getNewRoundPath({ mode, session }: ResultsState) {
+  return buildPracticePath(mode.id, { round: session.target ? undefined : session.round?.id });
+}
+
+function getMistakesPath(session: PracticeSession, keys: KeyTally, typedWords: string[]) {
+  const missedKeys = Object.entries(keys).filter(([, [, misses]]) => misses > 0).map(([key]) => key);
+  const words = session.text.split(' ');
+  const missedWords = session.translations
+    ? session.entryIds.filter((_, index) => index < typedWords.length && typedWords[index] !== words[index])
+    : [];
+  if (missedKeys.length === 0 && missedWords.length === 0) return null;
+  return buildPracticePath('swahili-words', { keys: missedKeys.join(''), words: missedWords });
+}
+
+function describeComparison(
+  { result, session, comparison }: ResultsState,
+): string | null {
+  if (isUnranked(session)) {
+    return `${session.target ? 'Mistake practice' : 'A repeated word list'} doesn’t count towards your personal best.`;
+  }
+  if (!comparison) return null;
+  const { previousBest, isBest, average } = comparison;
+  const averageNote = average === null ? '' : ` Your recent average is ${average} WPM.`;
+  if (isBest) {
+    return previousBest === null
+      ? 'This is your first personal best for this round.'
+      : `New personal best, up from ${previousBest} WPM.${averageNote}`;
+  }
+  const bestNote = previousBest === null ? '' : `Your best is ${previousBest} WPM.`;
+  const accuracyNote = result.accuracy < RECORD_MIN_ACCURACY
+    ? ` Reach ${RECORD_MIN_ACCURACY}% accuracy to set a personal best.`
+    : '';
+  return `${bestNote}${averageNote}${accuracyNote}`.trim() || null;
 }
 
 export default function ResultsRoute() {
   const { state } = useLocation();
   const navigate = useNavigate();
 
-  // Enter key → try again (same mode and length); ignore if focus is on an interactive element
+  // Enter key → new round (same mode and length); ignore if focus is on an interactive element
   React.useEffect(() => {
     if (!state?.mode) return;
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Enter' || event.defaultPrevented) return;
       if (isInteractiveTarget(event.target)) return;
-      navigate(getRetryPath(state as RetryState));
+      navigate(getNewRoundPath(state as ResultsState));
     }
     globalThis.addEventListener('keydown', handleKeyDown);
     return () => globalThis.removeEventListener('keydown', handleKeyDown);
@@ -57,26 +102,14 @@ export default function ResultsRoute() {
     );
   }
 
-  const { mode, result, session, typedWords } = state as {
-    mode: { id: string; name: string };
-    result: {
-      wpm: number;
-      accuracy: number;
-      mistakes: number;
-      elapsedSeconds: number;
-    };
-    session: {
-      text: string;
-      round?: { id: string; label: string };
-      translations?: (string | null)[];
-      meta: { category: string; sourceAttribution: string; authorOrigin: string };
-    };
-    typedWords?: string[];
-  };
+  const results = state as ResultsState;
+  const { mode, result, session, keys = {}, typedWords = [] } = results;
+  const comparisonNote = describeComparison(results);
+  const mistakesPath = getMistakesPath(session, keys, typedWords);
 
   // Quotes have no translations. Single words may have none either, but are still worth reviewing.
   const missedWords: { sw: string; en: string | null }[] = [];
-  if (typedWords && session.translations) {
+  if (session.translations) {
     // A timed round ends before all of its words are reached
     const words = session.text.trim().split(/\s+/).slice(0, typedWords.length);
     const translations = session.translations;
@@ -89,31 +122,53 @@ export default function ResultsRoute() {
     <section className="page">
       <header className="page-header">
         <div>
-          <p className="eyebrow">Session complete{session.round && ` · ${session.round.label}`}</p>
+          <p className="eyebrow">Session complete{session.round && ` · ${getRoundLabel(session)}`}</p>
           <h1>{mode.name}</h1>
         </div>
-        <Link className="primary-action" to={getRetryPath({ mode, session })}>
-          Try again
-        </Link>
       </header>
+
+      {comparisonNote && (
+        <p className={`comparison${results.comparison?.isBest ? ' is-best' : ''}`}>{comparisonNote}</p>
+      )}
 
       <div className="results-grid">
         <article className="result-card">
           <span>Speed</span>
           <strong>{result.wpm} WPM</strong>
+          <small>Correct letters only</small>
         </article>
         <article className="result-card">
           <span>Accuracy</span>
           <strong>{result.accuracy}%</strong>
+          <small>Correct key presses</small>
         </article>
         <article className="result-card">
           <span>Mistakes</span>
           <strong>{result.mistakes}</strong>
+          <small>Including ones you fixed</small>
         </article>
         <article className="result-card">
           <span>Duration</span>
           <strong>{result.elapsedSeconds}s</strong>
+          <small>From your first key</small>
         </article>
+      </div>
+
+      <div className="result-actions">
+        <Link className="primary-action" to={getNewRoundPath(results)}>
+          New round
+        </Link>
+        <Link
+          className="secondary-action"
+          to={buildPracticePath(mode.id, { round: session.round?.id, ...session.target, seed: session.seed })}
+        >
+          Same text
+        </Link>
+        {mistakesPath && (
+          <Link className="secondary-action" to={mistakesPath}>
+            Practice mistakes
+          </Link>
+        )}
       </div>
 
       {missedWords.length > 0 && (
@@ -129,6 +184,8 @@ export default function ResultsRoute() {
           </ul>
         </article>
       )}
+
+      <WeakKeys />
 
       <ContentReference
         entries={[
