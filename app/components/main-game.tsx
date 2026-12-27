@@ -1,6 +1,8 @@
 import React from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 
+import { getPracticeModes } from '../../src/content/practiceContent';
+import { ContentReference } from './content-reference';
 import { Quote } from './quote';
 
 type WordResult = 'correct' | 'incorrect' | null;
@@ -95,12 +97,14 @@ export function MainGame(
   const [elapsedSeconds, setElapsedSeconds] = React.useState(0);
 
   React.useEffect(() => {
-    inputRef.current?.focus();
+    // The input can sit below the fold on small screens; do not scroll past the passage.
+    inputRef.current?.focus({ preventScroll: true });
   }, [session.id]);
 
   React.useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
+      // defaultPrevented: Escape was already used to close the command palette
+      if (event.key === 'Escape' && !event.defaultPrevented) {
         event.preventDefault();
         onRestart();
       }
@@ -191,51 +195,53 @@ export function MainGame(
   }
 
   return (
-    <section className="page practice-page">
-      <header className="practice-header">
-        <div className="practice-header-top">
-          <div className="practice-header-info">
-            <p className="practice-eyebrow">{mode.name}</p>
-            <div className="practice-mode-details" aria-label="Practice details">
-              <span>{mode.metadata.difficulty}</span>
-              <span aria-hidden="true">·</span>
-              <span>{mode.metadata.language}</span>
-            </div>
-          </div>
-          <div className="typing-stats">
-            <div className="stat-item">
-              <span className="stat-label">Time</span>
-              <span className="stat-value">{formatDuration(elapsedSeconds)}</span>
-            </div>
-            <div className="stat-item">
-              <span className="stat-label">Word</span>
-              <span
-                key={currentWordIndex}
-                className="stat-value stat-value--live"
-                aria-live="polite"
-              >
-                {Math.min(currentWordIndex + 1, words.length)}/{words.length}
-              </span>
-            </div>
-          </div>
+    <section className="page">
+      <div className="mode-toolbar">
+        <nav className="mode-tabs" aria-label="Practice modes">
+          {getPracticeModes().map(({ id, label }) => (
+            <Link
+              key={id}
+              to={`/practice/${id}`}
+              className="mode-tab"
+              aria-current={id === mode.id ? 'page' : undefined}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <p className="mode-details" aria-label="Practice details">
+          {mode.metadata.difficulty} · {mode.metadata.language}
+        </p>
+      </div>
+
+      <header className="session-status">
+        <h1>{mode.name}</h1>
+        <div className="typing-stats">
+          <span>
+            <span className="stat-label">Time</span> {formatDuration(elapsedSeconds)}
+          </span>
+          <span aria-live="polite">
+            <span className="stat-label">Word</span>{' '}
+            {Math.min(currentWordIndex + 1, words.length)}/{words.length}
+          </span>
         </div>
-        <progress
-          className="practice-progress"
-          value={currentWordIndex}
-          max={words.length}
-          aria-label="Session progress"
-        />
       </header>
+      <progress
+        className="practice-progress"
+        value={currentWordIndex}
+        max={words.length}
+        aria-label="Session progress"
+      />
 
-      <div className="typing-session">
-        <Quote
-          words={words}
-          currentWordIndex={currentWordIndex}
-          currentInput={typedValue}
-          wordResults={wordResults}
-        />
+      <Quote
+        words={words}
+        currentWordIndex={currentWordIndex}
+        currentInput={typedValue}
+        wordResults={wordResults}
+      />
 
-        <div className="typing-controls">
+      <div className="typing-row">
+        <div className="typing-field">
           <label className="input-label" htmlFor="typing-input">
             Type here
           </label>
@@ -243,6 +249,7 @@ export function MainGame(
             id="typing-input"
             ref={inputRef}
             name="typed"
+            lang="sw"
             autoComplete="off"
             spellCheck="false"
             value={typedValue}
@@ -254,37 +261,27 @@ export function MainGame(
             onChange={handleChange}
             onPaste={(event) => event.preventDefault()}
           />
-          <p id="typing-help" className="typing-help">
-            Press <kbd>Esc</kbd> to restart · words are checked when you press space
-          </p>
-          <div className="typing-actions">
-            <button type="button" className="secondary-action" onClick={onRestart}>
-              Restart
-            </button>
-            <button type="button" className="secondary-action" onClick={() => navigate('/')}>
-              Cancel
-            </button>
-          </div>
+        </div>
+        <div className="typing-actions">
+          <button type="button" className="secondary-action" onClick={onRestart}>
+            Restart
+          </button>
+          <button type="button" className="text-action" onClick={() => navigate('/practice')}>
+            Cancel
+          </button>
         </div>
       </div>
+      <p id="typing-help" className="help-text">
+        Press space to submit each word, including the last. <kbd>Esc</kbd> restarts.
+      </p>
 
-      <aside className="practice-reference">
-        <h2>Content reference</h2>
-        <dl>
-          <div>
-            <dt>Source</dt>
-            <dd>{session.meta.sourceAttribution}</dd>
-          </div>
-          <div>
-            <dt>Origin</dt>
-            <dd>{session.meta.authorOrigin}</dd>
-          </div>
-          <div>
-            <dt>Tags</dt>
-            <dd>{session.meta.tags.join(', ')}</dd>
-          </div>
-        </dl>
-      </aside>
+      <ContentReference
+        entries={[
+          { term: 'Source', detail: session.meta.sourceAttribution },
+          { term: 'Origin', detail: session.meta.authorOrigin },
+          { term: 'Tags', detail: session.meta.tags.join(', ') },
+        ]}
+      />
     </section>
   );
 }

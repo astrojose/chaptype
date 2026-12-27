@@ -10,8 +10,13 @@ type CommandItem = {
   action: () => void;
 };
 
-export function CommandPalette({ onToggleTheme }: Readonly<{ onToggleTheme: () => void }>) {
-  const [open, setOpen] = React.useState(false);
+export function CommandPalette(
+  { open, setOpen, onToggleTheme }: Readonly<{
+    open: boolean;
+    setOpen: React.Dispatch<React.SetStateAction<boolean>>;
+    onToggleTheme: () => void;
+  }>,
+) {
   const [query, setQuery] = React.useState('');
   const [activeIndex, setActiveIndex] = React.useState(0);
   const navigate = useNavigate();
@@ -22,6 +27,7 @@ export function CommandPalette({ onToggleTheme }: Readonly<{ onToggleTheme: () =
     const modes = getPracticeModes();
     return [
       { id: 'nav-home', label: 'Home', group: 'Go to', action: () => navigate('/') },
+      { id: 'nav-sessions', label: 'Recent sessions', group: 'Go to', action: () => navigate('/sessions') },
       { id: 'nav-login', label: 'Sign in', group: 'Go to', action: () => navigate('/login') },
       { id: 'nav-settings', label: 'Settings', group: 'Go to', action: () => navigate('/settings') },
       { id: 'nav-about', label: 'About', group: 'Go to', action: () => navigate('/about') },
@@ -43,17 +49,21 @@ export function CommandPalette({ onToggleTheme }: Readonly<{ onToggleTheme: () =
     );
   }, [allItems, query]);
 
-  // Open/close via Cmd+K / Ctrl+K
+  // Open/close via Cmd+K / Ctrl+K, close via Escape
   React.useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key === 'k') {
         event.preventDefault();
         setOpen((prev) => !prev);
+      } else if (open && event.key === 'Escape') {
+        // Capture phase, so page shortcuts see defaultPrevented wherever focus is
+        event.preventDefault();
+        setOpen(false);
       }
     }
-    globalThis.addEventListener('keydown', handleKeyDown);
-    return () => globalThis.removeEventListener('keydown', handleKeyDown);
-  }, []);
+    globalThis.addEventListener('keydown', handleKeyDown, true);
+    return () => globalThis.removeEventListener('keydown', handleKeyDown, true);
+  }, [open, setOpen]);
 
   // Focus management on open/close
   React.useEffect(() => {
@@ -95,9 +105,6 @@ export function CommandPalette({ onToggleTheme }: Readonly<{ onToggleTheme: () =
       event.preventDefault();
       const item = filtered[activeIndex];
       if (item) runItem(item);
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      close();
     }
   }
 

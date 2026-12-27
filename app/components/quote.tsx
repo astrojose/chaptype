@@ -14,7 +14,7 @@ export function Quote(
 
   return (
     <div className="quote" aria-live="polite">
-      <p className="quoteText">
+      <p className="quoteText" lang="sw">
         {words.map((word, index) => {
           const classes = ['quote-word'];
           const status = wordResults[index];

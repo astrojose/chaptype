@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   isRouteErrorResponse,
+  Link,
   Links,
   Meta,
   NavLink,
@@ -42,12 +43,16 @@ export function links() {
       crossOrigin: 'anonymous',
     },
     { rel: 'stylesheet', href: appStylesHref },
+    { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/brand/favicon-16.png' },
+    { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/brand/favicon-32.png' },
+    { rel: 'apple-touch-icon', href: '/brand/apple-touch-icon.png' },
   ];
 }
 
 export function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const [paletteOpen, setPaletteOpen] = React.useState(false);
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -76,37 +81,23 @@ export function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
         </a>
         <div className="App">
           <header className="top-nav">
-            <NavLink to="/" className="brand-mark">
-              Chaptyp
-            </NavLink>
-
-            <nav className="nav" aria-label="Primary navigation">
-              <ul className="nav-links">
-                <li>
-                  <NavLink to="/" end className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
-                    Home
-                  </NavLink>
-                </li>
-                <li>
-                  <NavLink to="/login" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
-                    Sign in
-                  </NavLink>
-                </li>
-                <li>
-                  <NavLink to="/settings" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
-                    Settings
-                  </NavLink>
-                </li>
-                <li>
-                  <NavLink to="/about" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
-                    About
-                  </NavLink>
-                </li>
-              </ul>
-            </nav>
+            <Link to="/" className="brand-mark" aria-label="Chaptyp home">
+              <img className="logo-light" src="/brand/logo-light.svg" alt="" width="138" height="30" />
+              <img className="logo-dark" src="/brand/logo-dark.svg" alt="" width="138" height="30" />
+              <span className="brand-caption">Swahili typing</span>
+            </Link>
 
             <div className="nav-actions">
-              <span className="kbd-hint" aria-hidden="true">⌘K</span>
+              <nav aria-label="Primary navigation">
+                <NavLink to="/sessions" className="text-action">Recent sessions</NavLink>
+              </nav>
+              <button
+                type="button"
+                className="text-action header-commands"
+                onClick={() => setPaletteOpen(true)}
+              >
+                Commands <kbd aria-hidden="true">⌘K</kbd>
+              </button>
               <ThemeToggle onToggle={applyThemeToggle} />
             </div>
           </header>
@@ -114,38 +105,24 @@ export function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
             {children}
           </main>
           <footer className="site-footer">
-            <div className="links">
-              <ul>
-                <li>
-                  <a
-                    href="https://github.com/astrojose/chaptype"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="primary"
-                  >
-                    GitHub
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="https://instagram.com/chaptyp"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="primary"
-                  >
-                    Instagram
-                  </a>
-                </li>
-              </ul>
-            </div>
-            <div className="copyright">
-              <p>
-                &copy; <NavLink to="/" className="primary">Chaptyp</NavLink>, {new Date().getFullYear()}
-              </p>
-            </div>
+            <button
+              type="button"
+              className="footer-commands"
+              onClick={() => setPaletteOpen(true)}
+            >
+              Commands
+            </button>
+            <Link to="/about">About</Link>
+            <a href="https://github.com/astrojose/chaptype" target="_blank" rel="noreferrer">
+              GitHub
+            </a>
+            <a href="https://instagram.com/chaptyp" target="_blank" rel="noreferrer">
+              Instagram
+            </a>
+            <p>&copy; Chaptyp, {new Date().getFullYear()}</p>
           </footer>
         </div>
-        <CommandPalette onToggleTheme={applyThemeToggle} />
+        <CommandPalette open={paletteOpen} setOpen={setPaletteOpen} onToggleTheme={applyThemeToggle} />
         <ScrollRestoration />
         <Scripts />
       </body>
@@ -170,9 +147,9 @@ export function ErrorBoundary() {
       <p className="page-summary">
         Refresh the app or return home to continue practicing.
       </p>
-      <NavLink className="primary-action" to="/">
+      <Link className="primary-action" to="/">
         Return home
-      </NavLink>
+      </Link>
     </section>
   );
 }
