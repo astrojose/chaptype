@@ -51,12 +51,12 @@ export default function ResultsRoute() {
     );
   }
 
-  const { mode, result, session, wordResults } = state as {
+  const { mode, result, session, typedWords } = state as {
     mode: { id: string; name: string };
     result: {
       wpm: number;
       accuracy: number;
-      errors: number;
+      mistakes: number;
       elapsedSeconds: number;
     };
     session: {
@@ -64,17 +64,17 @@ export default function ResultsRoute() {
       translations?: (string | null)[];
       meta: { category: string; sourceAttribution: string; authorOrigin: string };
     };
-    wordResults?: ('correct' | 'incorrect' | null)[];
+    typedWords?: string[];
   };
 
   // Build missed-word pairs only when translations are available (swahili-words mode)
   const missedWords: { sw: string; en: string }[] = [];
-  if (wordResults && session.translations) {
+  if (typedWords && session.translations) {
     const words = session.text.trim().split(/\s+/);
     const translations = session.translations;
     words.forEach((word, i) => {
       const translation = translations[i];
-      if (wordResults[i] === 'incorrect' && translation) {
+      if (typedWords[i] !== word && translation) {
         missedWords.push({ sw: word, en: translation });
       }
     });
@@ -102,8 +102,8 @@ export default function ResultsRoute() {
           <strong>{result.accuracy}%</strong>
         </article>
         <article className="result-card">
-          <span>Errors</span>
-          <strong>{result.errors}</strong>
+          <span>Mistakes</span>
+          <strong>{result.mistakes}</strong>
         </article>
         <article className="result-card">
           <span>Duration</span>
