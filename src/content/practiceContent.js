@@ -1,5 +1,5 @@
-import wordsData from '../data/words.json';
-import quotesData from '../data/greats.json';
+import wordsData from '../data/words.json' with { type: 'json' };
+import quotesData from '../data/greats.json' with { type: 'json' };
 
 const CONTENT_SOURCES = {
   swahiliWords: wordsData.map((entry) => ({
@@ -113,7 +113,9 @@ export const getPracticeEntries = (modeId, filters = {}) => {
 };
 
 const buildGeneratedSession = (mode, entries) => {
-  const selectedEntries = shuffle(entries).slice(0, mode.sessionSize);
+  // Words with several meanings have several entries; use each word once per round.
+  const uniqueEntries = new Map(shuffle(entries).map((entry) => [entry.text, entry]));
+  const selectedEntries = [...uniqueEntries.values()].slice(0, mode.sessionSize);
 
   return {
     id: `${mode.id}-${Date.now()}`,
