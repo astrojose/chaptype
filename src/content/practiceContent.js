@@ -62,7 +62,7 @@ export const PRACTICE_MODES = [
     id: 'swahili-quotes',
     name: 'Swahili Quotes',
     label: 'Quotes',
-    description: 'Practice longer passages with culturally rooted quotations and excerpts.',
+    description: 'Practice typing full Swahili quotations from East African literature, with the author and source shown for each passage.',
     sourceKey: 'swahiliQuotes',
     sessionType: 'entry',
     defaultFilters: {

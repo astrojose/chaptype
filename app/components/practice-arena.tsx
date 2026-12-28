@@ -6,7 +6,7 @@ import type { PracticeMode, PracticeSession } from './main-game';
 
 /** Runs one loaded session and its restarts. Key it by session ID so a new load starts clean. */
 export function PracticeArena(
-  { mode, session: loadedSession }: Readonly<{ mode: PracticeMode; session: PracticeSession }>,
+  { heading, mode, session: loadedSession }: Readonly<{ heading: string; mode: PracticeMode; session: PracticeSession }>,
 ) {
   const [restartVersion, setRestartVersion] = React.useState(0);
   const [restartSession, setRestartSession] = React.useState<PracticeSession | null>(null);
@@ -26,5 +26,5 @@ export function PracticeArena(
     }
   }
 
-  return <MainGame key={session.id} mode={mode} session={session} onRestart={handleRestart} />;
+  return <MainGame key={session.id} heading={heading} mode={mode} session={session} onRestart={handleRestart} />;
 }

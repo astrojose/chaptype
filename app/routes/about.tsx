@@ -4,8 +4,8 @@ import { buildMeta } from '../seo';
 
 export function meta() {
   return buildMeta({
-    title: 'About · Chaptyp',
-    description: 'Chaptyp is a typing trainer built around Swahili — not a language course bolted onto typing drills.',
+    title: 'About Chaptyp and Its Swahili Texts',
+    description: 'Learn why Chaptyp is built for Swahili and where its vocabulary and East African quotations come from.',
     path: '/about',
   });
 }

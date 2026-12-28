@@ -2,11 +2,13 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { getPracticeModes } from '../../src/content/practiceContent';
+import { buildPracticePath } from '../practice-session';
 import { buildMeta } from '../seo';
 
 export function meta() {
   return buildMeta({
-    title: 'Practice modes · Chaptyp',
+    title: 'Swahili Typing Practice Modes · Chaptyp',
+    description: 'Choose between short vocabulary rounds and full Swahili passages from East African literature.',
     path: '/practice',
   });
 }
@@ -33,7 +35,7 @@ export default function ModesRoute() {
       if ((event.target as HTMLElement).tagName === 'INPUT') return;
       const index = parseInt(event.key, 10) - 1;
       if (index >= 0 && index < practiceModes.length) {
-        navigate(`/practice/${practiceModes[index].id}`);
+        navigate(buildPracticePath(practiceModes[index].id));
       }
     }
     globalThis.addEventListener('keydown', handleKeyDown);
@@ -45,7 +47,7 @@ export default function ModesRoute() {
       <header className="page-header">
         <div>
           <p className="eyebrow">Practice</p>
-          <h1>Choose your next round</h1>
+          <h1>Swahili typing practice modes</h1>
         </div>
         <div className="mode-filters" role="group" aria-label="Filter by difficulty">
           {difficulties.map((difficulty) => (
@@ -64,7 +66,7 @@ export default function ModesRoute() {
 
       <nav aria-label="Practice modes">
         {visibleModes.map((mode) => (
-          <Link key={mode.id} to={`/practice/${mode.id}`} className="mode-item">
+          <Link key={mode.id} to={buildPracticePath(mode.id)} className="mode-item">
             <span className="mode-item-body">
               <span className="mode-name">{mode.name}</span>
               <span className="mode-desc">{mode.description}</span>

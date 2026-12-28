@@ -1,9 +1,12 @@
 import { getPracticeModes } from '../../src/content/practiceContent';
+import { buildPracticePath, DEFAULT_PRACTICE_MODE } from '../practice-session';
 import { SITE_URL } from '../seo';
 
 export function loader() {
-  const staticPaths = ['/', '/about'];
-  const practicePaths = getPracticeModes().map((mode) => `/practice/${mode.id}`);
+  const staticPaths = ['/', '/practice', '/about'];
+  const practicePaths = getPracticeModes()
+    .filter(({ id }) => id !== DEFAULT_PRACTICE_MODE)
+    .map(({ id }) => buildPracticePath(id));
   const paths = [...staticPaths, ...practicePaths];
 
   const urls = paths

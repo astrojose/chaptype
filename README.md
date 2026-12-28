@@ -1,11 +1,13 @@
 # Chaptyp (v0.5)
 
-Simple customized typing game customized for Swahili users [try it now](https://chaptype-eta.vercel.app).
+A free [Swahili typing test](https://chaptyp.vercel.app) and typing practice with quotes from East African literature.
 
 ## SEO configuration
 
-Set `VITE_SITE_URL` to the production domain before building. It powers canonical URLs, social cards, sitemap, and `robots.txt`.
+The default public origin is `https://chaptyp.vercel.app`. If Vercel sets `VITE_SITE_URL`, use that same origin before building. It powers canonical URLs, social cards, structured data, the sitemap, and `robots.txt`.
 
 ```bash
 cp .env.example .env
 ```
+
+Enable Web Analytics and Speed Insights on the Chaptyp project in Vercel. The shared layout loads both integrations; after deploying, visit the site and check that the Vercel dashboards receive page views and Web Vitals.
