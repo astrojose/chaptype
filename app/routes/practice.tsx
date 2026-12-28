@@ -1,20 +1,26 @@
-import { useLoaderData } from 'react-router';
+import { Link, redirect, useLoaderData } from 'react-router';
 import type { LoaderFunctionArgs, MetaArgs } from 'react-router';
 
 import { PracticeArena } from '../components/practice-arena';
-import { loadPractice } from '../practice-session';
+import { buildPracticePath, DEFAULT_PRACTICE_MODE, loadPractice } from '../practice-session';
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL, buildMeta } from '../seo';
 
-export function meta({ loaderData, params }: MetaArgs<typeof loader>) {
+export function meta({ loaderData }: MetaArgs<typeof loader>) {
   const mode = loaderData?.mode;
+  if (!mode) return [{ title: 'Practice mode not found · Chaptyp' }];
+
   return buildMeta({
-    title: mode ? `${mode.name} · Chaptyp` : 'Practice · Chaptyp',
-    description: mode?.description,
-    path: `/practice/${params.mode ?? ''}`,
+    title: `Type ${mode.name} · Chaptyp`,
+    description: mode.description,
+    path: buildPracticePath(mode.id),
   });
 }
 
 export function loader({ params, request }: LoaderFunctionArgs) {
+  if (params.mode === DEFAULT_PRACTICE_MODE) {
+    return redirect(`/${new URL(request.url).search}`, 308);
+  }
+
   return loadPractice(params.mode, request);
 }
 
@@ -26,9 +32,9 @@ export default function PracticeRoute() {
     '@type': 'LearningResource',
     name: mode.name,
     description: mode.description,
-    url: `${SITE_URL}/practice/${mode.id}`,
+    url: `${SITE_URL}${buildPracticePath(mode.id)}`,
     image: DEFAULT_OG_IMAGE,
-    inLanguage: mode.metadata.language.toLowerCase(),
+    inLanguage: session.meta.language,
     learningResourceType: 'Typing practice',
     educationalLevel: mode.metadata.difficulty,
     isPartOf: {
@@ -46,7 +52,20 @@ export default function PracticeRoute() {
           __html: JSON.stringify(learningResourceSchema).replace(/</g, '\\u003c'),
         }}
       />
-      <PracticeArena key={session.id} mode={mode} session={session} />
+      <PracticeArena key={session.id} heading={mode.name} mode={mode} session={session} />
+      {mode.id === 'swahili-quotes' && (
+        <section className="practice-guide" aria-labelledby="about-quote-practice">
+          <h2 id="about-quote-practice">Practice typing with Swahili quotations</h2>
+          <p className="page-summary">
+            Type a full passage from East African writers and thinkers, including Mwalimu
+            Julius Nyerere and Shaaban Robert. Quote rounds end when you finish the passage.
+            The content reference names the author and source for the passage you’re typing.
+          </p>
+          <p className="page-summary">
+            For a timed vocabulary round, go back to the <Link to="/">Swahili typing test</Link>.
+          </p>
+        </section>
+      )}
     </>
   );
 }

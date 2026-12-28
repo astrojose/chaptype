@@ -1,3 +1,5 @@
+import { Analytics } from '@vercel/analytics/react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import React from 'react';
 import {
   isRouteErrorResponse,
@@ -8,6 +10,7 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useLocation,
   useRouteError,
 } from 'react-router';
 
@@ -33,6 +36,11 @@ const JSON_LD = {
   },
 };
 
+function stripTrackingQuery<T extends { url: string }>(event: T): T {
+  // Replay and mistake-practice URLs include round details that telemetry doesn't need.
+  return { ...event, url: event.url.split(/[?#]/, 1)[0] };
+}
+
 export function links() {
   return [
     {
@@ -45,12 +53,14 @@ export function links() {
     { rel: 'stylesheet', href: appStylesHref },
     { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/brand/favicon-16.png' },
     { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/brand/favicon-32.png' },
+    { rel: 'icon', type: 'image/png', sizes: '48x48', href: '/brand/favicon-48.png' },
     { rel: 'apple-touch-icon', href: '/brand/apple-touch-icon.png' },
   ];
 }
 
 export function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
   const [paletteOpen, setPaletteOpen] = React.useState(false);
+  const { pathname } = useLocation();
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -112,6 +122,7 @@ export function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
             >
               Commands
             </button>
+            <Link to="/practice">Practice modes</Link>
             <Link to="/about">About</Link>
             <a href="https://github.com/astrojose/chaptype" target="_blank" rel="noreferrer">
               GitHub
@@ -125,6 +136,8 @@ export function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
         <CommandPalette open={paletteOpen} setOpen={setPaletteOpen} onToggleTheme={applyThemeToggle} />
         <ScrollRestoration />
         <Scripts />
+        <Analytics route={pathname} path={pathname} beforeSend={stripTrackingQuery} />
+        <SpeedInsights route={pathname} beforeSend={stripTrackingQuery} />
       </body>
     </html>
   );

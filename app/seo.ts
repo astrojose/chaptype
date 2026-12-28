@@ -1,9 +1,10 @@
 const configuredSiteUrl = import.meta.env.VITE_SITE_URL;
 
-export const SITE_URL = (configuredSiteUrl || 'https://chaptype-eta.vercel.app').replace(/\/$/, '');
+export const SITE_URL = (configuredSiteUrl || 'https://chaptyp.vercel.app').replace(/\/$/, '');
 export const SITE_NAME = 'Chaptyp';
 export const DEFAULT_TITLE = 'Chaptyp';
-export const DEFAULT_DESCRIPTION = 'Swahili-first typing practice. Build speed and vocabulary at once.';
+export const DEFAULT_DESCRIPTION =
+  'Take a free Swahili typing test with everyday Kiswahili words. Choose a timed or word-count round and see your typing speed (WPM) and accuracy.';
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/brand/og-image.png`;
 
 type MetaOptions = {

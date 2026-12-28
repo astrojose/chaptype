@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router';
 
 import { getPracticeModes } from '../../src/content/practiceContent';
+import { buildPracticePath } from '../practice-session';
 
 type CommandItem = {
   id: string;
@@ -35,7 +36,7 @@ export function CommandPalette(
         id: `mode-${m.id}`,
         label: m.name,
         group: 'Practice',
-        action: () => navigate(`/practice/${m.id}`),
+        action: () => navigate(buildPracticePath(m.id)),
       })),
       { id: 'action-theme', label: 'Toggle theme', group: 'Actions', action: onToggleTheme },
     ];

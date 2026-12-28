@@ -3,6 +3,7 @@ import { Link, useBlocker, useNavigate } from 'react-router';
 
 import { getPracticeModes } from '../../src/content/practiceContent';
 import { getNextKey } from '../keyboard';
+import { buildPracticePath } from '../practice-session';
 import { recordRound, roundKey } from '../session-history';
 import type { Comparison } from '../session-history';
 import { applyInput, createRound, expireRound, getDeadline, scoreRound, tallyKeys } from '../typing';
@@ -81,7 +82,8 @@ export function getRoundLabel({ isRepeat, round }: PracticeSession) {
 }
 
 export function MainGame(
-  { session, mode, onRestart }: Readonly<{
+  { heading, session, mode, onRestart }: Readonly<{
+    heading: string;
     session: PracticeSession;
     mode: PracticeMode;
     onRestart: () => void;
@@ -219,7 +221,7 @@ export function MainGame(
           {getPracticeModes().map(({ id, label }) => (
             <Link
               key={id}
-              to={`/practice/${id}`}
+              to={buildPracticePath(id)}
               className="mode-tab"
               aria-current={id === mode.id ? 'page' : undefined}
             >
@@ -246,7 +248,7 @@ export function MainGame(
       </div>
 
       <header className="session-status">
-        <h1>{mode.name}</h1>
+        <h1>{heading}</h1>
         <div className="typing-stats">
           <span>
             <span className="stat-label">WPM</span>{' '}

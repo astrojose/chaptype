@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.1.1",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-router": "^7.0.0",

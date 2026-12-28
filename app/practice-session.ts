@@ -2,6 +2,7 @@ import { getPracticeMode, getPracticeSession } from '../src/content/practiceCont
 import type { PracticeMode, PracticeSession } from './components/main-game';
 
 const MAX_TARGET_WORDS = 25;
+export const DEFAULT_PRACTICE_MODE = 'swahili-words';
 
 export type PracticeOptions = {
   round?: string;
@@ -19,7 +20,8 @@ export function buildPracticePath(modeId: string, { round, seed, keys, words }: 
   if (words?.length) params.set('words', words.slice(0, MAX_TARGET_WORDS).join('.'));
   if (seed) params.set('seed', seed);
   const search = params.toString();
-  return `/practice/${modeId}${search && `?${search}`}`;
+  const path = modeId === DEFAULT_PRACTICE_MODE ? '/' : `/practice/${modeId}`;
+  return `${path}${search && `?${search}`}`;
 }
 
 function readPracticeOptions(url: string): PracticeOptions {
