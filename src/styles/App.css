@@ -1022,29 +1022,13 @@ kbd {
 
 /* ─── Command palette ────────────────────────────────────── */
 
-.cmd-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(28, 19, 13, 0.5);
-  backdrop-filter: blur(3px);
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding-top: 15vh;
-  z-index: 100;
-  animation: fade-in 120ms var(--ease-out) both;
-}
-
-@keyframes fade-in {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
 .cmd-palette {
-  width: 100%;
-  max-width: 34rem;
-  margin: 0 1.25rem;
+  width: calc(100% - 2rem);
+  max-width: 30rem;
+  margin: 15vh auto auto;
+  padding: 0;
   background: var(--surface);
+  color: var(--text);
   border: 1px solid var(--border);
   border-radius: 0.5rem;
   overflow: hidden;
@@ -1052,67 +1036,73 @@ kbd {
   animation: fade-up var(--dur-fast) var(--ease-out) both;
 }
 
+.cmd-palette::backdrop {
+  background: rgba(28, 19, 13, 0.6);
+}
+
 .cmd-input {
+  display: block;
   width: 100%;
-  padding: 1rem 1.25rem;
+  min-height: 3.25rem;
+  padding: 0 1.25rem;
   background: transparent;
   border: none;
-  border-bottom: 1px solid var(--border);
   color: var(--text);
-  font-size: 1rem;
+  caret-color: var(--accent);
   outline: none;
-  font-family: inherit;
 }
 
 .cmd-input::placeholder {
   color: var(--text-muted);
+  opacity: 1;
 }
 
 .cmd-results {
-  max-height: 22rem;
-  overflow-y: auto;
+  /* Leaves room for a phone's on-screen keyboard */
+  max-height: min(22rem, 45vh);
+  margin: 0;
   padding: 0.375rem 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .cmd-item {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.75rem;
-  width: 100%;
-  padding: 0.625rem 1.25rem;
-  background: transparent;
-  border: none;
-  text-align: left;
+  min-height: 2.75rem;
+  padding: 0.25rem 1.25rem 0.25rem calc(1.25rem - 3px);
+  border-left: 3px solid transparent;
+  font-size: 0.9375rem;
   cursor: pointer;
-  transition: background 80ms ease;
 }
 
-.cmd-item.is-active,
-.cmd-item:hover {
-  background: var(--surface-alt);
-}
-
-.cmd-item-group {
-  font-size: 0.625rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--text-muted);
-  flex-shrink: 0;
-  min-width: 5rem;
-}
-
-.cmd-item-label {
-  flex: 1;
-  font-size: 0.875rem;
-  color: var(--text);
+.cmd-item[aria-selected="true"] {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  border-left-color: var(--accent);
 }
 
 .cmd-empty {
   padding: 1.25rem;
   color: var(--text-muted);
   font-size: 0.875rem;
-  text-align: center;
+  border-top: 1px solid var(--border);
+}
+
+/* Forced colours drop the background and give every row a visible border */
+@media (forced-colors: active) {
+  .cmd-item {
+    border-left-color: Canvas;
+  }
+
+  .cmd-item[aria-selected="true"] {
+    border-left-color: Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 
 /* ─── Motion ─────────────────────────────────────────────── */
@@ -1143,6 +1133,10 @@ kbd {
 
   .header-commands {
     display: none;
+  }
+
+  .cmd-palette {
+    margin-top: 1rem;
   }
 
   .footer-commands {

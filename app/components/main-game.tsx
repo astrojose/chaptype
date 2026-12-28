@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useBlocker, useNavigate } from 'react-router';
 
 import { getPracticeModes } from '../../src/content/practiceContent';
+import { useCommands } from '../commands';
 import { getNextKey } from '../keyboard';
 import { buildPracticePath } from '../practice-session';
 import { recordRound, roundKey } from '../session-history';
@@ -206,6 +207,29 @@ export function MainGame(
     }
     inputRef.current?.focus({ preventScroll: true });
   }
+
+  useCommands(() => [
+    { id: 'restart', label: 'Restart', keywords: 'new round reset', shortcut: 'Esc', run: onRestart },
+    ...(mode.rounds ?? []).filter(({ id }) => id !== session.round?.id).map((option) => ({
+      id: `round-${option.id}`,
+      label: option.label,
+      keywords: `round length ${option.timeLimitSeconds ? 'timer timed test' : 'count'}`,
+      run: () => navigate({ search: `?round=${option.id}` }, { replace: true, preventScrollReset: true }),
+    })),
+    ...getPracticeModes().filter(({ id }) => id !== mode.id).map(({ id, label }) => ({
+      id: `mode-${id}`,
+      label: `Switch to ${label}`,
+      keywords: 'practice mode',
+      run: () => navigate(buildPracticePath(id)),
+    })),
+    // Small screens never show finger hints
+    ...(globalThis.matchMedia('(max-width: 640px)').matches ? [] : [{
+      id: 'finger-hints',
+      label: `Turn finger hints ${showHints ? 'off' : 'on'}`,
+      keywords: 'keyboard show hide',
+      run: toggleHints,
+    }]),
+  ]);
 
   function keepTyping() {
     blocker.reset?.();

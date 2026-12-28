@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
+import { getPracticeModes } from '../../src/content/practiceContent';
+import { useCommands } from '../commands';
 import { ContentReference } from '../components/content-reference';
 import { getRoundLabel, isUnranked } from '../components/main-game';
 import type { PracticeSession } from '../components/main-game';
@@ -52,6 +54,19 @@ function getMistakesPath(session: PracticeSession, keys: KeyTally, typedWords: s
   return buildPracticePath('swahili-words', { keys: missedKeys.join(''), words: missedWords });
 }
 
+function getNextRounds(results: ResultsState) {
+  const { mode, session, keys = {}, typedWords = [] } = results;
+  const mistakesPath = getMistakesPath(session, keys, typedWords);
+  return [
+    { label: 'New round', path: getNewRoundPath(results) },
+    {
+      label: 'Same text',
+      path: buildPracticePath(mode.id, { round: session.round?.id, ...session.target, seed: session.seed }),
+    },
+    ...(mistakesPath ? [{ label: 'Practice mistakes', path: mistakesPath }] : []),
+  ];
+}
+
 function describeComparison(
   { result, session, comparison }: ResultsState,
 ): string | null {
@@ -89,7 +104,25 @@ export default function ResultsRoute() {
     return () => globalThis.removeEventListener('keydown', handleKeyDown);
   }, [navigate, state]);
 
-  if (!state?.result || !state?.mode) {
+  const hasResults = Boolean(state?.result && state?.mode);
+  useCommands(() => [
+    ...(hasResults ? getNextRounds(state as ResultsState) : []).map(({ label, path }, index) => ({
+      id: `next-${index}`,
+      label,
+      keywords: 'restart again retry',
+      shortcut: index === 0 ? 'Enter' : undefined,
+      run: () => navigate(path),
+    })),
+    ...getPracticeModes().map(({ id, label }) => ({
+      id: `mode-${id}`,
+      label: `Start ${label}`,
+      keywords: 'practice play',
+      searchOnly: hasResults,
+      run: () => navigate(buildPracticePath(id)),
+    })),
+  ]);
+
+  if (!hasResults) {
     return (
       <section className="page state-page">
         <p className="eyebrow">Results</p>
@@ -103,9 +136,8 @@ export default function ResultsRoute() {
   }
 
   const results = state as ResultsState;
-  const { mode, result, session, keys = {}, typedWords = [] } = results;
+  const { mode, result, session, typedWords = [] } = results;
   const comparisonNote = describeComparison(results);
-  const mistakesPath = getMistakesPath(session, keys, typedWords);
 
   // Quotes have no translations. Single words may have none either, but are still worth reviewing.
   const missedWords: { sw: string; en: string | null }[] = [];
@@ -155,20 +187,11 @@ export default function ResultsRoute() {
       </div>
 
       <div className="result-actions">
-        <Link className="primary-action" to={getNewRoundPath(results)}>
-          New round
-        </Link>
-        <Link
-          className="secondary-action"
-          to={buildPracticePath(mode.id, { round: session.round?.id, ...session.target, seed: session.seed })}
-        >
-          Same text
-        </Link>
-        {mistakesPath && (
-          <Link className="secondary-action" to={mistakesPath}>
-            Practice mistakes
+        {getNextRounds(results).map(({ label, path }, index) => (
+          <Link key={label} className={index === 0 ? 'primary-action' : 'secondary-action'} to={path}>
+            {label}
           </Link>
-        )}
+        ))}
       </div>
 
       {missedWords.length > 0 && (

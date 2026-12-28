@@ -15,6 +15,7 @@ import {
 } from 'react-router';
 
 import appStylesHref from './app.css?url';
+import { CommandSourceContext } from './commands';
 import { CommandPalette } from './components/command-palette';
 import { applyThemeToggle, ThemeToggle } from './components/theme-toggle';
 import { DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from './seo';
@@ -60,7 +61,14 @@ export function links() {
 
 export function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
   const [paletteOpen, setPaletteOpen] = React.useState(false);
+  const [shortcut, setShortcut] = React.useState('⌘K');
+  const commandSourceRef = React.useRef(null);
   const { pathname } = useLocation();
+
+  React.useEffect(() => {
+    if (!/Mac|iPhone|iPad/.test(navigator.platform)) setShortcut('Ctrl K');
+  }, []);
+
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -104,20 +112,23 @@ export function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
               <button
                 type="button"
                 className="text-action header-commands"
+                aria-haspopup="dialog"
+                aria-keyshortcuts="Meta+K Control+K"
                 onClick={() => setPaletteOpen(true)}
               >
-                Commands <kbd aria-hidden="true">⌘K</kbd>
+                Commands <kbd aria-hidden="true">{shortcut}</kbd>
               </button>
               <ThemeToggle onToggle={applyThemeToggle} />
             </div>
           </header>
           <main className="app-shell" id="main-content" tabIndex={-1}>
-            {children}
+            <CommandSourceContext.Provider value={commandSourceRef}>{children}</CommandSourceContext.Provider>
           </main>
           <footer className="site-footer">
             <button
               type="button"
               className="footer-commands"
+              aria-haspopup="dialog"
               onClick={() => setPaletteOpen(true)}
             >
               Commands
@@ -133,7 +144,9 @@ export function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
             <p>&copy; Chaptyp, {new Date().getFullYear()}</p>
           </footer>
         </div>
-        <CommandPalette open={paletteOpen} setOpen={setPaletteOpen} onToggleTheme={applyThemeToggle} />
+        <CommandSourceContext.Provider value={commandSourceRef}>
+          <CommandPalette open={paletteOpen} setOpen={setPaletteOpen} onToggleTheme={applyThemeToggle} />
+        </CommandSourceContext.Provider>
         <ScrollRestoration />
         <Scripts />
         <Analytics route={pathname} path={pathname} beforeSend={stripTrackingQuery} />
