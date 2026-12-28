@@ -67,6 +67,8 @@ function formatDuration(totalSeconds: number) {
 // Marks navigation the player has already chosen over the round
 const LEAVE_ROUND = { leaveRound: true };
 const FINGER_HINTS_KEY = 'finger-hints';
+// React warns about layout effects during server rendering
+const useBrowserLayoutEffect = typeof document === 'undefined' ? React.useEffect : React.useLayoutEffect;
 const CARET_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
 
 // Quote records are for one quote, so repeating it is the point. Word records are for fresh words.
@@ -95,7 +97,7 @@ export function MainGame(
   const [now, setNow] = React.useState(0);
   // Assume focus until the effect below checks, so the prompt does not flash on load.
   const [isFocused, setIsFocused] = React.useState(true);
-  const [showHints, setShowHints] = React.useState(false);
+  const [showHints, setShowHints] = React.useState(true);
   const { startedAt, words } = round;
   const blocker = useBlocker(({ nextLocation }) => (
     startedAt !== null
@@ -108,10 +110,14 @@ export function MainGame(
     // Keep the page at the top on small screens instead of scrolling to the passage.
     inputRef.current?.focus({ preventScroll: true });
     setIsFocused(document.activeElement === inputRef.current);
+  }, []);
+
+  // Before paint, so hints do not flash at the start of each round for players who turned them off.
+  useBrowserLayoutEffect(() => {
     try {
-      setShowHints(localStorage.getItem(FINGER_HINTS_KEY) === 'on');
+      setShowHints(localStorage.getItem(FINGER_HINTS_KEY) !== 'off');
     } catch {
-      // localStorage unavailable — hints stay off
+      // localStorage unavailable — hints stay on
     }
   }, []);
 
