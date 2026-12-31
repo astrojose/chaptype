@@ -1,6 +1,6 @@
 const configuredSiteUrl = import.meta.env.VITE_SITE_URL;
 
-export const SITE_URL = (configuredSiteUrl || 'https://chaptyp.vercel.app').replace(/\/$/, '');
+export const SITE_URL = (configuredSiteUrl || 'https://chaptyp.astrojose.xyz').replace(/\/$/, '');
 export const SITE_NAME = 'Chaptyp';
 export const DEFAULT_TITLE = 'Chaptyp';
 export const DEFAULT_DESCRIPTION =
