@@ -1,10 +1,10 @@
 # Chaptyp (v0.5)
 
-A free [Swahili typing test](https://chaptyp.vercel.app) and typing practice with quotes from East African literature.
+A free [Swahili typing test](https://chaptyp.astrojose.xyz) and typing practice with quotes from East African literature.
 
 ## SEO configuration
 
-The default public origin is `https://chaptyp.vercel.app`. If Vercel sets `VITE_SITE_URL`, use that same origin before building. It powers canonical URLs, social cards, structured data, the sitemap, and `robots.txt`.
+The default public origin is `https://chaptyp.astrojose.xyz`. If Vercel sets `VITE_SITE_URL`, use that same origin before building. It powers canonical URLs, social cards, structured data, the sitemap, and `robots.txt`.
 
 ```bash
 cp .env.example .env
