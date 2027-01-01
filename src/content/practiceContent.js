@@ -15,19 +15,33 @@ const CONTENT_SOURCES = {
       translation: entry.en,
     },
   })),
-  swahiliQuotes: quotesData.map((entry, index) => ({
-    id: `quote-${index + 1}`,
-    text: entry.quote,
-    meta: {
-      category: 'quote',
-      difficulty: entry.quote.split(/\s+/).length > 20 ? 'intermediate' : 'beginner',
-      language: 'sw',
-      sourceAttribution: entry.book,
-      authorOrigin: entry.author,
-      year: entry.year,
-      tags: ['swahili', 'literature', 'quote'],
-    },
-  })),
+  // Personal bests are saved under the quote ID, so never reuse or renumber one.
+  swahiliQuotes: quotesData.quotes.map(({ id, source: sourceId, text, title, page }) => {
+    const source = quotesData.sources[sourceId];
+
+    return {
+      id,
+      text: text.replaceAll('\n', ' '),
+      quote: {
+        text,
+        title: title ? `${title} (${source.work})` : source.work,
+        author: source.author,
+      },
+      meta: {
+        category: 'quote',
+        collection: source.collection,
+        difficulty: text.split(/\s+/).length > 20 ? 'intermediate' : 'beginner',
+        language: 'sw',
+        sourceAttribution: [source.work, source.year, page && `page ${page}`].filter(Boolean).join(', '),
+        authorOrigin: source.author,
+        year: source.year,
+        translator: source.translator,
+        license: source.license,
+        sourceUrl: source.url,
+        tags: ['swahili', source.collection, 'quote'],
+      },
+    };
+  }),
 };
 
 export const PRACTICE_MODES = [
@@ -62,9 +76,14 @@ export const PRACTICE_MODES = [
     id: 'swahili-quotes',
     name: 'Swahili Quotes',
     label: 'Quotes',
-    description: 'Practice typing full Swahili quotations from East African literature, with the author and source shown for each passage.',
+    description: 'Practice typing Swahili poems, stories and speeches, with the author and source shown for each passage.',
     sourceKey: 'swahiliQuotes',
     sessionType: 'entry',
+    collections: [
+      { id: 'mashairi', label: 'Mashairi', keywords: 'poems poetry' },
+      { id: 'hadithi', label: 'Hadithi', keywords: 'stories fiction folktales' },
+      { id: 'viongozi', label: 'Viongozi', keywords: 'leaders speeches nyerere' },
+    ],
     defaultFilters: {
       category: 'quote',
       language: 'sw',
@@ -73,8 +92,8 @@ export const PRACTICE_MODES = [
       category: 'Quotes',
       difficulty: 'Mixed',
       language: 'Swahili',
-      sourceAttribution: 'Great African thinkers and literature',
-      authorOrigin: 'Mwalimu Julius Nyerere, Shaban Robert, and more',
+      sourceAttribution: 'Swahili poems, stories and speeches',
+      authorOrigin: 'Mwalimu Julius Nyerere, Shaaban Robert, and more',
       tags: ['swahili', 'quotes', 'culture', 'literature'],
     },
   },
@@ -186,15 +205,21 @@ const buildGeneratedSession = (mode, entries, { round: roundId, keys = '', words
   };
 };
 
-const buildEntrySession = (mode, entries, { seed, isRepeat, random }) => {
-  const entry = entries[Math.floor(random() * entries.length)];
+// The seed is the quote ID, so a link keeps its text when quotes are added.
+const buildEntrySession = (mode, entries, { collection: collectionId, seed }) => {
+  const collection = mode.collections.find(({ id }) => id === collectionId);
+  const choices = collection ? entries.filter(({ meta }) => meta.collection === collection.id) : entries;
+  const repeated = entries.find(({ id }) => id === seed);
+  const entry = repeated ?? choices[Math.floor(Math.random() * choices.length)];
 
   return {
     id: `${mode.id}-${entry.id}-${Date.now()}`,
     modeId: mode.id,
-    seed,
-    isRepeat,
+    seed: entry.id,
+    isRepeat: repeated !== undefined,
+    collection: collection?.id,
     text: entry.text,
+    quote: entry.quote,
     entryIds: [entry.id],
     meta: {
       category: entry.meta.category,
@@ -203,6 +228,9 @@ const buildEntrySession = (mode, entries, { seed, isRepeat, random }) => {
       sourceAttribution: entry.meta.sourceAttribution,
       authorOrigin: entry.meta.authorOrigin,
       year: entry.meta.year,
+      translator: entry.meta.translator,
+      license: entry.meta.license,
+      sourceUrl: entry.meta.sourceUrl,
       tags: entry.meta.tags,
     },
   };
@@ -221,11 +249,12 @@ export const getPracticeSession = (modeId, options = {}) => {
     return null;
   }
 
+  if (mode.sessionType === 'entry') {
+    return buildEntrySession(mode, entries, options);
+  }
+
   const isRepeat = /^[0-9a-z]{1,7}$/.test(options.seed ?? '');
   const seed = isRepeat ? options.seed : createSeed();
-  const source = { ...options, seed, isRepeat, random: createRandom(seed) };
 
-  return mode.sessionType === 'generated'
-    ? buildGeneratedSession(mode, entries, source)
-    : buildEntrySession(mode, entries, source);
+  return buildGeneratedSession(mode, entries, { ...options, seed, isRepeat, random: createRandom(seed) });
 };

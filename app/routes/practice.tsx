@@ -66,9 +66,9 @@ export default function PracticeRoute() {
         <section className="practice-guide" aria-labelledby="about-quote-practice">
           <h2 id="about-quote-practice">Practice typing with Swahili quotations</h2>
           <p className="page-summary">
-            Type a full passage from East African writers and thinkers, including Mwalimu
-            Julius Nyerere and Shaaban Robert. Quote rounds end when you finish the passage.
-            The content reference names the author and source for the passage you’re typing.
+            Type poems, stories and speeches from writers and thinkers, including Mwalimu Julius
+            Nyerere and Shaaban Robert. Choose Mashairi for poems, Hadithi for stories or Viongozi
+            for leaders. When you finish, you’ll see the full passage with its title and author.
           </p>
           <p className="page-summary">
             For a timed vocabulary round, go back to the <Link to="/">Swahili typing test</Link>.

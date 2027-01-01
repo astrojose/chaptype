@@ -29,6 +29,27 @@ test('entry IDs are unique', () => {
   assert.equal(new Set(words.map(({ id }) => id)).size, words.length);
 });
 
+test('quote IDs stay the same, because personal bests are saved under them', () => {
+  const byId = new Map(quotes.map((entry) => [entry.id, entry.text]));
+  assert.equal(byId.size, quotes.length);
+  assert.match(byId.get('quote-1'), /^Kujielimisha/);
+  assert.match(byId.get('quote-34'), /^Hasira/);
+});
+
+test('each quote names its title and author, and a collection only has its own quotes', () => {
+  assert.ok(quotes.every(({ quote }) => quote.text && quote.title && quote.author));
+  const { collections } = getPracticeMode('swahili-quotes');
+  for (const { id } of collections) {
+    const ids = new Set(quotes.filter(({ meta }) => meta.collection === id).map((entry) => entry.id));
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      const session = getPracticeSession('swahili-quotes', { collection: id });
+      assert.equal(session.collection, id);
+      assert.ok(ids.has(session.entryIds[0]));
+    }
+  }
+  assert.ok(quotes.every(({ meta }) => collections.some(({ id }) => id === meta.collection)));
+});
+
 test('each round length has different words matched to their own meanings', () => {
   const byId = new Map(words.map((entry) => [entry.id, entry]));
   for (const { id: roundId, wordCount } of getPracticeMode('swahili-words').rounds) {
