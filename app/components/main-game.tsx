@@ -9,7 +9,7 @@ import { recordRound, roundKey } from '../session-history';
 import type { Comparison } from '../session-history';
 import { applyInput, createRound, expireRound, getDeadline, scoreRound, tallyKeys } from '../typing';
 import type { Round } from '../typing';
-import { ContentReference } from './content-reference';
+import { ContentReference, getSourceEntries } from './content-reference';
 import { FingerHints } from './finger-hints';
 import { Passage } from './passage';
 
@@ -23,6 +23,8 @@ export type PracticeMode = {
   id: string;
   /** Lengths to choose from. Quotes have none: a round is the whole passage. */
   rounds?: RoundOption[];
+  /** Groups of quotes to choose from. */
+  collections?: { id: string; label: string; keywords: string }[];
   name: string;
   description: string;
   metadata: {
@@ -45,7 +47,11 @@ export type PracticeSession = {
   round?: RoundOption;
   /** Letters and words chosen from earlier mistakes. */
   target?: { keys: string; words: string[] };
+  /** The chosen group of quotes. Unset means any. */
+  collection?: string;
   text: string;
+  /** The passage as published, with its line breaks. */
+  quote?: { text: string; title: string; author: string };
   entryIds: string[];
   translations?: (string | null)[];
   meta: {
@@ -56,6 +62,9 @@ export type PracticeSession = {
     authorOrigin: string;
     tags: string[];
     year?: number;
+    translator?: string;
+    license?: string;
+    sourceUrl?: string;
   };
 };
 
@@ -216,6 +225,12 @@ export function MainGame(
       keywords: `round length ${option.timeLimitSeconds ? 'timer timed test' : 'count'}`,
       run: () => navigate({ search: `?round=${option.id}` }, { replace: true, preventScrollReset: true }),
     })),
+    ...(mode.collections ?? []).filter(({ id }) => id !== session.collection).map(({ id, label, keywords }) => ({
+      id: `collection-${id}`,
+      label,
+      keywords,
+      run: () => navigate(buildPracticePath(mode.id, { collection: id })),
+    })),
     ...getPracticeModes().filter(({ id }) => id !== mode.id).map(({ id, label }) => ({
       id: `mode-${id}`,
       label: `Switch to ${label}`,
@@ -264,6 +279,24 @@ export function MainGame(
                 to={{ search: `?round=${id}` }}
                 className="round-option"
                 aria-current={id === session.round?.id ? 'true' : undefined}
+                preventScrollReset
+                replace
+                viewTransition
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+        )}
+        {mode.collections && (
+          <nav className="round-options" aria-label="Type of quote">
+            {[{ id: undefined, label: 'All' }, ...mode.collections].map(({ id, label }) => (
+              <Link
+                key={label}
+                to={buildPracticePath(mode.id, { collection: id })}
+                className="round-option"
+                lang={id && 'sw'}
+                aria-current={id === session.collection ? 'true' : undefined}
                 preventScrollReset
                 replace
                 viewTransition
@@ -385,8 +418,7 @@ export function MainGame(
       <ContentReference
         entries={[
           { term: 'Level', detail: mode.metadata.difficulty },
-          { term: 'Source', detail: session.meta.sourceAttribution },
-          { term: 'Origin', detail: session.meta.authorOrigin },
+          ...getSourceEntries(session),
           { term: 'Tags', detail: session.meta.tags.join(', ') },
         ]}
       />

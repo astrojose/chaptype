@@ -16,6 +16,7 @@ export function PracticeArena(
     // Someone repeating a text on purpose keeps it; otherwise a restart brings new text.
     const nextSession = createSession(mode.id, {
       round: session.round?.id,
+      collection: session.collection,
       ...session.target,
       seed: session.isRepeat ? session.seed : undefined,
     });

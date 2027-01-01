@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 
 import { getPracticeModes } from '../../src/content/practiceContent';
 import { useCommands } from '../commands';
-import { ContentReference } from '../components/content-reference';
+import { ContentReference, getSourceEntries } from '../components/content-reference';
 import { getRoundLabel, isUnranked } from '../components/main-game';
 import type { PracticeSession } from '../components/main-game';
 import { WeakKeys } from '../components/weak-keys';
@@ -41,7 +41,10 @@ type ResultsState = {
 };
 
 function getNewRoundPath({ mode, session }: ResultsState) {
-  return buildPracticePath(mode.id, { round: session.target ? undefined : session.round?.id });
+  return buildPracticePath(mode.id, {
+    round: session.target ? undefined : session.round?.id,
+    collection: session.collection,
+  });
 }
 
 function getMistakesPath(session: PracticeSession, keys: KeyTally, typedWords: string[]) {
@@ -61,7 +64,12 @@ function getNextRounds(results: ResultsState) {
     { label: 'New round', path: getNewRoundPath(results) },
     {
       label: 'Same text',
-      path: buildPracticePath(mode.id, { round: session.round?.id, ...session.target, seed: session.seed }),
+      path: buildPracticePath(mode.id, {
+        round: session.round?.id,
+        collection: session.collection,
+        ...session.target,
+        seed: session.seed,
+      }),
     },
     ...(mistakesPath ? [{ label: 'Practice mistakes', path: mistakesPath }] : []),
   ];
@@ -194,6 +202,13 @@ export default function ResultsRoute() {
         ))}
       </div>
 
+      {session.quote && (
+        <figure className="finished-quote">
+          <blockquote lang="sw">“{session.quote.text}”</blockquote>
+          <figcaption>— <cite>{session.quote.title}</cite>, {session.quote.author}</figcaption>
+        </figure>
+      )}
+
       {missedWords.length > 0 && (
         <article className="missed-words">
           <h2>Words to review</h2>
@@ -213,8 +228,7 @@ export default function ResultsRoute() {
       <ContentReference
         entries={[
           { term: 'Category', detail: session.meta.category },
-          { term: 'Source', detail: session.meta.sourceAttribution },
-          { term: 'Origin', detail: session.meta.authorOrigin },
+          ...getSourceEntries(session),
         ]}
       />
     </section>
