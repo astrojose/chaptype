@@ -1,5 +1,5 @@
 import { Link, redirect, useLoaderData } from 'react-router';
-import type { LoaderFunctionArgs, MetaArgs } from 'react-router';
+import type { ClientLoaderFunctionArgs, LoaderFunctionArgs, MetaArgs } from 'react-router';
 
 import { PracticeArena } from '../components/practice-arena';
 import { buildPracticePath, DEFAULT_PRACTICE_MODE, loadPractice } from '../practice-session';
@@ -16,12 +16,21 @@ export function meta({ loaderData }: MetaArgs<typeof loader>) {
   });
 }
 
-export function loader({ params, request }: LoaderFunctionArgs) {
+function loadMode({ params, request }: Pick<LoaderFunctionArgs, 'params' | 'request'>) {
   if (params.mode === DEFAULT_PRACTICE_MODE) {
     return redirect(`/${new URL(request.url).search}`, 308);
   }
 
   return loadPractice(params.mode, request);
+}
+
+export function loader(args: LoaderFunctionArgs) {
+  return loadMode(args);
+}
+
+// Later visits build the round in the browser, so switching does not wait for the server.
+export function clientLoader(args: ClientLoaderFunctionArgs) {
+  return loadMode(args);
 }
 
 export default function PracticeRoute() {

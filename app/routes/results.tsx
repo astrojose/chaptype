@@ -188,7 +188,7 @@ export default function ResultsRoute() {
 
       <div className="result-actions">
         {getNextRounds(results).map(({ label, path }, index) => (
-          <Link key={label} className={index === 0 ? 'primary-action' : 'secondary-action'} to={path}>
+          <Link key={label} className={index === 0 ? 'primary-action' : 'secondary-action'} to={path} prefetch="intent">
             {label}
           </Link>
         ))}

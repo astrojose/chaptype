@@ -14,6 +14,8 @@ import {
   useRouteError,
 } from 'react-router';
 
+import monoFontHref from '../src/fonts/jetbrains-mono-latin.woff2?url';
+import sansFontHref from '../src/fonts/jost-latin.woff2?url';
 import appStylesHref from './app.css?url';
 import { CommandSourceContext } from './commands';
 import { CommandPalette } from './components/command-palette';
@@ -44,13 +46,13 @@ function stripTrackingQuery<T extends { url: string }>(event: T): T {
 
 export function links() {
   return [
-    {
+    ...[sansFontHref, monoFontHref].map((href) => ({
       rel: 'preload',
-      href: '/fonts/jost-latin.woff2',
+      href,
       as: 'font',
       type: 'font/woff2',
       crossOrigin: 'anonymous',
-    },
+    })),
     { rel: 'stylesheet', href: appStylesHref },
     { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/brand/favicon-16.png' },
     { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/brand/favicon-32.png' },
@@ -99,7 +101,7 @@ export function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
         </a>
         <div className="App">
           <header className="top-nav">
-            <Link to="/" className="brand-mark" aria-label="Chaptyp home">
+            <Link to="/" prefetch="intent" className="brand-mark" aria-label="Chaptyp home">
               <img className="logo-light" src="/brand/logo-light.svg" alt="" width="138" height="30" />
               <img className="logo-dark" src="/brand/logo-dark.svg" alt="" width="138" height="30" />
               <span className="brand-caption">Swahili typing</span>
@@ -107,7 +109,7 @@ export function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
 
             <div className="nav-actions">
               <nav aria-label="Primary navigation">
-                <NavLink to="/sessions" className="text-action">Recent sessions</NavLink>
+                <NavLink to="/sessions" prefetch="intent" className="text-action">Recent sessions</NavLink>
               </nav>
               <button
                 type="button"
@@ -133,8 +135,8 @@ export function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
             >
               Commands
             </button>
-            <Link to="/practice">Practice modes</Link>
-            <Link to="/about">About</Link>
+            <Link to="/practice" prefetch="intent">Practice modes</Link>
+            <Link to="/about" prefetch="intent">About</Link>
             <a href="https://github.com/astrojose/chaptype" target="_blank" rel="noreferrer">
               GitHub
             </a>

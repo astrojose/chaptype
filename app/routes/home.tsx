@@ -1,5 +1,5 @@
 import { Link, useLoaderData } from 'react-router';
-import type { LoaderFunctionArgs } from 'react-router';
+import type { ClientLoaderFunctionArgs, LoaderFunctionArgs } from 'react-router';
 
 import { PracticeArena } from '../components/practice-arena';
 import { DEFAULT_PRACTICE_MODE, loadPractice } from '../practice-session';
@@ -21,6 +21,11 @@ export function meta() {
 }
 
 export function loader({ request }: LoaderFunctionArgs) {
+  return loadPractice(DEFAULT_PRACTICE_MODE, request);
+}
+
+// Later visits build the round in the browser, so switching does not wait for the server.
+export function clientLoader({ request }: ClientLoaderFunctionArgs) {
   return loadPractice(DEFAULT_PRACTICE_MODE, request);
 }
 
