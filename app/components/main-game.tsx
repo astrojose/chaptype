@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link, useBlocker, useNavigate } from 'react-router';
+import { Link, PrefetchPageLinks, useBlocker, useNavigate } from 'react-router';
 
 import { getPracticeModes } from '../../src/content/practiceContent';
 import { useCommands } from '../commands';
@@ -240,6 +240,7 @@ export function MainGame(
 
   return (
     <section className={`page${startedAt !== null && isFocused ? ' is-typing' : ''}`}>
+      {startedAt !== null && <PrefetchPageLinks page="/results" />}
       <div className="mode-toolbar">
         <nav className="mode-tabs" aria-label="Practice modes">
           {getPracticeModes().map(({ id, label }) => (
@@ -247,6 +248,8 @@ export function MainGame(
               key={id}
               to={buildPracticePath(id)}
               className="mode-tab"
+              prefetch="intent"
+              viewTransition
               aria-current={id === mode.id ? 'page' : undefined}
             >
               {label}
@@ -263,6 +266,7 @@ export function MainGame(
                 aria-current={id === session.round?.id ? 'true' : undefined}
                 preventScrollReset
                 replace
+                viewTransition
               >
                 {label}
               </Link>

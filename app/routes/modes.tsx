@@ -66,7 +66,7 @@ export default function ModesRoute() {
 
       <nav aria-label="Practice modes">
         {visibleModes.map((mode) => (
-          <Link key={mode.id} to={buildPracticePath(mode.id)} className="mode-item">
+          <Link key={mode.id} to={buildPracticePath(mode.id)} prefetch="intent" className="mode-item">
             <span className="mode-item-body">
               <span className="mode-name">{mode.name}</span>
               <span className="mode-desc">{mode.description}</span>
